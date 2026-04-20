@@ -1,0 +1,38 @@
+
+
+## base镜像构建
+```
+docker build --no-cache -f docker/Dockerfile \
+    -t mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9 .
+ 
+docker run -it --security-opt seccomp=unconfined --network=host \
+    --entrypoint /bin/bash mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9
+docker push mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9
+```
+
+
+## 开发镜像构建
+```
+docker build \
+    --network=host -t mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9-test0 -f docker/dev.dockerfile .
+
+docker run -it --security-opt seccomp=unconfined --network=host --entrypoint /bin/bash mirrors.tencent.com/yardenli/automodel:v0408-test9
+docker push mirrors.tencent.com/yardenli/automodel:v0408-test1
+```
+
+
+## 下载数据集 go wwaigpuwansvr
+```
+huggingface-cli download --repo-type dataset weqweasdas/preference_dataset_mixture2_and_safe_pku --local-dir /data1/yardenli/model_download/preference_dataset_mixture2_and_safe_pku
+
+huggingface-cli download --repo-type model Qwen/Qwen3.5-27B --local-dir /data1/yardenli/model_download/Qwen3.5-27B
+```
+
+
+## 停止并且删除所有的docker container
+```
+docker ps -aq | xargs -r docker stop && docker ps -aq | xargs -r docker rm -f
+
+pkill -9 -f "nemo_automodel.cli.app train_config/Gemma4-26B-A4B-SFT.yaml"
+```
+
