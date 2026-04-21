@@ -179,6 +179,9 @@ ARG BUILD_TYPE
 ARG SGL_KERNEL_VERSION
 ARG GITHUB_ARTIFACTORY
 
+ENV PATH="/root/.cargo/bin:${PATH}"
+RUN curl --proto '=https' --tlsv1.2 --retry 3 --retry-delay 2 -sSf https://sh.rustup.rs | sh -s -- -y
+
 WORKDIR /sgl-workspace
 
 # Install sgl-kernel (from pre-built wheel)
@@ -220,6 +223,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
         *) echo "Unsupported CUDA version: $CUDA_VERSION" && exit 1 ;; \
     esac \
     && cd /tmp/sglang_deps/python \
+    && sed -i '/^\[\[tool\.setuptools-rust\.ext-modules\]\]/,/^\[tool\.kernels\.dependencies\]/{/^\[tool\.kernels\.dependencies\]/!d;}' pyproject.toml \
     && mkdir -p sglang \
     && touch sglang/__init__.py \
     && echo '__version__ = "0.0.0"' > sglang/version.py \
@@ -623,8 +627,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     done; [ "$success" = "1" ] ) \
     && mkdir -p /root/.cache/sglang \
     && mv python/kernels.lock /root/.cache/sglang/ \
-    && find /usr/local/lib/python3.12/dist-packages -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true \
-
+    && find /usr/local/lib/python3.12/dist-packages -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 
 # Install pre-built gateway artifacts from parallel builder
 COPY --from=gateway_builder /build/sgl-model-gateway-bin /usr/local/bin/sgl-model-gateway

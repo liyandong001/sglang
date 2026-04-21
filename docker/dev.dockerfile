@@ -1,4 +1,4 @@
-FROM mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9-test0
+FROM mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu129-base
 
 WORKDIR /sgl-workspace
 
@@ -32,10 +32,10 @@ RUN apt-get update && \
     mkdir -p /run/sshd
 
 
-RUN uv pip install py-spy
+RUN pip install py-spy
 RUN apt-get update && \
     apt-get install -y --no-install-recommends strace net-tools
 
 
-COPY . /src
+COPY . /sgl-workspace/sglang
 

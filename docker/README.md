@@ -2,12 +2,21 @@
 
 ## base镜像构建
 ```
-docker build --no-cache -f docker/Dockerfile \
-    -t mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9 .
- 
-docker run -it --security-opt seccomp=unconfined --network=host \
-    --entrypoint /bin/bash mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9
+
+docker build --no-cache \
+  -f docker/Dockerfile \
+  --build-arg BRANCH_TYPE=local \
+  -t mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu129-base .
+
+docker run -it --security-opt seccomp=unconfined --network=host --entrypoint /bin/bash  \
+    mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu129-base
+    
 docker push mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9
+
+
+docker build --no-cache -f docker/Dockerfile \
+    -t mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu129-base .
+    
 ```
 
 
@@ -16,7 +25,8 @@ docker push mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-run
 docker build \
     --network=host -t mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9-test0 -f docker/dev.dockerfile .
 
-docker run -it --security-opt seccomp=unconfined --network=host --entrypoint /bin/bash mirrors.tencent.com/yardenli/automodel:v0408-test9
+docker run -it --security-opt seccomp=unconfined --network=host --entrypoint /bin/bash \
+    mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9-test0
 docker push mirrors.tencent.com/yardenli/automodel:v0408-test1
 ```
 
