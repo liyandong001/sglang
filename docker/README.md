@@ -44,5 +44,12 @@ huggingface-cli download --repo-type model Qwen/Qwen3.5-27B --local-dir /data1/y
 docker ps -aq | xargs -r docker stop && docker ps -aq | xargs -r docker rm -f
 
 pkill -9 -f "nemo_automodel.cli.app train_config/Gemma4-26B-A4B-SFT.yaml"
+
+
+docker run -it --security-opt seccomp=unconfined --network=host --entrypoint /bin/bash \
+    mirrors.tencent.com/taiji/taiji_serving_sglang_v0.5.9:20260224_cuda12.9_ubuntu24.04
+
+
+
 ```
 
