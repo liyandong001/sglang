@@ -31,6 +31,9 @@ RUN apt-get update && \
     psmisc && \
     mkdir -p /run/sshd
 
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    rdma-core infiniband-diags ibverbs-utils perftest
 
 RUN pip install py-spy
 RUN apt-get update && \

@@ -23,7 +23,7 @@ docker build --no-cache -f docker/Dockerfile \
 ## 开发镜像构建
 ```
 docker build \
-    --network=host -t mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9-test0 -f docker/dev.dockerfile .
+    --network=host -t mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9-test1 -f docker/dev.dockerfile .
 
 docker run -it --security-opt seccomp=unconfined --network=host --entrypoint /bin/bash \
     mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9-test0

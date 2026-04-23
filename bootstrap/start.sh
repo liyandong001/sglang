@@ -15,7 +15,6 @@ done
 echo "IP_LISTS:${IP_LISTS[*]}"
 
 HEAD_NODE_ADDRESS=${LOCAL_IP}
-
 echo HEAD_NODE_ADDRESS:${HEAD_NODE_ADDRESS}
 
 MAX_MODEL_LEN=`expr $MAX_INPUT_TOKEN_LEN + $MAX_OUTPUT_TOKEN_LEN`
@@ -83,11 +82,15 @@ function run_server {
     HOST_NUM=${14}
     array_length=${15}
     EXTRA_PARAM=$(echo "${16}" | base64 -d)
+    SPEC_V2=${17}
     export HOST=0.0.0.0
     export MAX_INPUT_TOKEN_LEN=${MAX_INPUT_TOKEN_LEN}
     unset http_proxy
     unset https_proxy
     export TORCHINDUCTOR_CACHE_DIR=/data/taurus/cache_release
+    if [ -n "${SPEC_V2}" ]; then
+        export SGLANG_ENABLE_SPEC_V2=${SPEC_V2}
+    fi
     # 创建日志目录
     mkdir -p /sgl-workspace/sglang/
 
@@ -147,7 +150,7 @@ EXTRA_PARAM_B64=$(echo -n "$EXTRA_PARAM" | base64)
 for (( i=0; i<${array_length}; i++ ))
 do
     addr=${IP_LISTS[$i]}
-    ssh ${addr} "$(typeset -f run_server); run_server ${HEAD_NODE_ADDRESS} ${i} ${MODEL_NAME} ${MAX_MODEL_LEN} ${INFERENCE_TP_SIZE} ${MAX_BATCH_SIZE} ${dtype} ${PORT} ${MODEL_PATH} ${MEM_FRACTION_STATIC} ${MAX_INPUT_TOKEN_LEN} ${WATCH_DOG_TIMEOUT} ${NCCL_TIMEOUT} ${HOST_NUM} ${array_length} '${EXTRA_PARAM_B64}'"
+    ssh ${addr} "$(typeset -f run_server); run_server ${HEAD_NODE_ADDRESS} ${i} ${MODEL_NAME} ${MAX_MODEL_LEN} ${INFERENCE_TP_SIZE} ${MAX_BATCH_SIZE} ${dtype} ${PORT} ${MODEL_PATH} ${MEM_FRACTION_STATIC} ${MAX_INPUT_TOKEN_LEN} ${WATCH_DOG_TIMEOUT} ${NCCL_TIMEOUT} ${HOST_NUM} ${array_length} '${EXTRA_PARAM_B64}' '${SGLANG_ENABLE_SPEC_V2}'"
 done
 
 while [ 1 == 1 ]
@@ -156,22 +159,23 @@ do
 done
 
 
+
 : <<'EOF'
 使用示例：单机启动 sglang
 
-
 NODE_IP_LIST=127.0.0.1 \
 LOCAL_IP=127.0.0.1 \
-MODEL_NAME=DeepSeek-V3.1-Terminus-W4AFP8 \
-MODEL_PATH=/mnt/wwfs_deamon/ww-ai-platform/pretrained_models/DeepSeek-V3.1-Terminus-W4AFP8 \
+MODEL_NAME=Qwen3.5-35B-A3B-Memstream-SFT \
+MODEL_PATH=/sgl-workspace/sglang/Qwen3.5-35B-A3B-Memstream-SFT \
 HOST_NUM=1 \
-INFERENCE_TP_SIZE=8 \
-MAX_BATCH_SIZE=32 \
+INFERENCE_TP_SIZE=4 \
+MAX_BATCH_SIZE=512 \
 MAX_INPUT_TOKEN_LEN=65536 \
 MAX_OUTPUT_TOKEN_LEN=32768 \
 INFERENCE_DATA_TYPE=bf16 \
+MEM_FRACTION_STATIC=0.7 \
 PORT=30000 \
-EXTRA_PARAM="--trust-remote-code --reasoning-parser deepseek-v3" \
+EXTRA_PARAM="--trust-remote-code --reasoning-parser qwen3" \
 bash bootstrap/start.sh
 
 EOF

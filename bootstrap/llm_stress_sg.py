@@ -387,9 +387,10 @@ def post_http_request(req_json: dict) -> Tuple[dict, str, requests.Response, Res
 
     if cli_args.backend_type == BackendType.tencentcloud:
         return post_tencentcloud(req_json)
-
+    #
     # worker_log(f"url {api_url_full}")
     # print(f"{req_json}")
+    # print(f"{headers}")
     response = requests.post(api_url_full, headers=headers, json=req_json, stream=True)
 
     try:
@@ -492,7 +493,6 @@ def get_streaming_response_impl(data_str_gen: Generator[str, Any, Any], stop_fla
     # print(f" >>> s_rsp.result.reasoning {s_rsp.result.reasoning}")
     # print("\n\n\n")
     # print(f" >>> s_rsp.result.non_reasoning {s_rsp.result.non_reasoning}")
-
 
     return s_rsp
 
@@ -986,6 +986,7 @@ class RequestReader:
                 "top_k": 20,
 
                 "thinking": False,
+                "chat_template_kwargs": {"enable_thinking": False},
             }
             reqs.append((phase, req))
         print(f'phase_counter: {phase_counter}')
@@ -1658,6 +1659,11 @@ python llm_stress_sg.py --mode aisearch --aisearch-mode aisearch_prompt_output_v
 
 python llm_stress_sg.py --mode aisearch --aisearch-mode aisearch_prompt_output_v1_all --randomize-mode random_prefix --backend sglang \
  --model DeepSeek-V3.1-Terminus-W4AFP8 --api-url 'http://29.163.146.239:30000' --co-num 1,5,10,15,20,25,30
+ 
+ 
+ python llm_stress_sg.py --mode aigraph_memory --randomize-mode random_prefix --backend sglang \
+ --model Qwen3.5-35B-A3B-Memstream-SFT --api-url 'http://29.119.97.111:30000' --co-num 1,50,100,120,130
+
 """
 
 # aigraph_memory
