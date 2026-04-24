@@ -1661,8 +1661,8 @@ python llm_stress_sg.py --mode aisearch --aisearch-mode aisearch_prompt_output_v
  --model DeepSeek-V3.1-Terminus-W4AFP8 --api-url 'http://29.163.146.239:30000' --co-num 1,5,10,15,20,25,30
  
  
- python llm_stress_sg.py --mode aigraph_memory --randomize-mode random_prefix --backend sglang \
- --model Qwen3.5-35B-A3B-Memstream-SFT --api-url 'http://29.119.97.111:30000' --co-num 1,50,100,120,130
+python llm_stress_sg.py --mode aigraph_memory --randomize-mode random_prefix --backend sglang \
+ --model Qwen3.5-35B-A3B-Memstream-SFT --api-url 'http://21.100.2.167:8001' --co-num 800
 
 """
 

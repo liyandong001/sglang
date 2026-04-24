@@ -10,11 +10,13 @@ echo HEAD_NODE_ADDRESS:${HEAD_NODE_ADDRESS}
 
 HOST=0.0.0.0
 PORT=8001
-PREFILL_URLS=(
-  http://${HEAD_NODE_ADDRESS}:5001
+# 现在测试同机部署
+PREFILL_SPECS=(
+  "http://29.119.97.114:5001"
 )
 DECODE_URLS=(
-  http://${HEAD_NODE_ADDRESS}:5002
+  # "http://29.119.97.111:5002"
+  "http://29.119.97.114:5002"
 )
 ROUTER_EXTRA_ARGS=()
 
@@ -24,7 +26,7 @@ ROUTER_ARGS=(
   --port ${PORT}
 )
 
-for prefill_url in "${PREFILL_URLS[@]}"; do
+for prefill_url in "${PREFILL_SPECS[@]}"; do
   ROUTER_ARGS+=(--prefill "${prefill_url}")
 done
 

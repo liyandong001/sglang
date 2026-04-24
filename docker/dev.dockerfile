@@ -24,7 +24,9 @@ RUN apt-get update && \
     iproute2 \
     iputils-ping \
     unzip \
-    wget curl git cmake \
+    build-essential \
+    bc \
+    iftop \
     pciutils \
     iotop \
     nvtop \
@@ -33,7 +35,11 @@ RUN apt-get update && \
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-    rdma-core infiniband-diags ibverbs-utils perftest
+    rdma-core infiniband-diags ibverbs-utils perftest \
+    libibmad-dev libibumad-dev
+
+RUN wget -O /usr/local/bin/ibtop https://github.com/JannikSt/ibtop/releases/latest/download/ibtop-linux-amd64 && \
+    chmod +x /usr/local/bin/ibtop
 
 RUN pip install py-spy
 RUN apt-get update && \

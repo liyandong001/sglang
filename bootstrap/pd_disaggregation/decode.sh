@@ -22,7 +22,6 @@ export NCCL_P2P_DISABLE=0
 export NCCL_IB_DISABLE=0
 export NCCL_LL_THRESHOLD=16384
 export NCCL_IB_CUDA_SUPPORT=1
-export NCCL_SOCKET_IFNAME=bond1
 export UCX_NET_DEVICES=bond1
 export NCCL_IB_HCA=mlx5_bond_1,mlx5_bond_5,mlx5_bond_3,mlx5_bond_7,mlx5_bond_4,mlx5_bond_8,mlx5_bond_2,mlx5_bond_6
 export NCCL_COLLNET_ENABLE=0
@@ -31,6 +30,11 @@ export NCCL_NET_GDR_LEVEL=2
 export NCCL_IB_QPS_PER_CONNECTION=4
 export NCCL_IB_TC=160
 export NCCL_PXN_DISABLE=0
+
+export SGLANG_MOONCAKE_CUSTOM_MEM_POOL=NVLINK
+export MC_FORCE_MNNVL=True
+#export SGLANG_DISAGGREGATION_THREAD_POOL_SIZE=12
+#export SGLANG_DISAGGREGATION_QUEUE_SIZE=4
 
 
 HEAD_NODE_ADDRESS=${LOCAL_IP}
@@ -43,14 +47,14 @@ MAX_INPUT_TOKEN_LEN=65536
 MAX_OUTPUT_TOKEN_LEN=32768
 MAX_MODEL_LEN=`expr $MAX_INPUT_TOKEN_LEN + $MAX_OUTPUT_TOKEN_LEN`
 INFERENCE_TP_SIZE=4
-MAX_BATCH_SIZE=512
+MAX_BATCH_SIZE=1024
 dtype=bfloat16
 HOST=0.0.0.0
 PORT=5002
-MEM_FRACTION_STATIC=0.8
+MEM_FRACTION_STATIC=0.9
 WATCH_DOG_TIMEOUT=100
-BASE_GPU_ID=0
-EXTRA_PARAM="--trust-remote-code --reasoning-parser qwen3"
+BASE_GPU_ID=4
+EXTRA_PARAM="--trust-remote-code --reasoning-parser qwen3 --mamba-full-memory-ratio 0.95 "
 DISAGGREGATION_BOOTSTRAP_PORT=8000  # 要和prefill保持一致
 DISAGGREGATION_TRANSFER_BACKEND=mooncake
 DISAGGREGATION_IB_DEVICE=${NCCL_IB_HCA}
@@ -71,16 +75,16 @@ function build_cuda_graph_bs_list {
     echo "${cuda_graph_bs_list# }"
 }
 
-if [[ " ${EXTRA_PARAM} " != *" --cuda-graph-bs "* ]]; then
-    CUDA_GRAPH_BS=$(build_cuda_graph_bs_list "${MAX_BATCH_SIZE}")
-    if [ -n "${CUDA_GRAPH_BS}" ]; then
-        EXTRA_PARAM="${EXTRA_PARAM} --cuda-graph-bs ${CUDA_GRAPH_BS}"
-    fi
-fi
+#if [[ " ${EXTRA_PARAM} " != *" --cuda-graph-bs "* ]]; then
+#    CUDA_GRAPH_BS=$(build_cuda_graph_bs_list "${MAX_BATCH_SIZE}")
+#    if [ -n "${CUDA_GRAPH_BS}" ]; then
+#        EXTRA_PARAM="${EXTRA_PARAM} --cuda-graph-bs ${CUDA_GRAPH_BS}"
+#    fi
+#fi
 
 python3 -m sglang.launch_server \
   --model-path ${MODEL_PATH} \
-  --dist-init-addr ${HEAD_NODE_ADDRESS}:20000 \
+  --dist-init-addr ${HEAD_NODE_ADDRESS}:20001 \
   --nnodes ${HOST_NUM} \
   --node-rank ${NODE_INDEX} \
   --trust-remote-code \
@@ -99,5 +103,5 @@ python3 -m sglang.launch_server \
   --mem-fraction-static ${MEM_FRACTION_STATIC} \
   --watchdog-timeout ${WATCH_DOG_TIMEOUT} \
   ${EXTRA_PARAM} \
-  --enable-metrics \
-  --log-requests
+  --enable-metrics
+# --log-requests
