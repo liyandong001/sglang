@@ -44,7 +44,7 @@ RUN wget -O /usr/local/bin/ibtop https://github.com/JannikSt/ibtop/releases/late
 RUN pip install py-spy
 RUN apt-get update && \
     apt-get install -y --no-install-recommends strace net-tools
-
+RUN pip install ray
 
 COPY . /sgl-workspace/sglang
 

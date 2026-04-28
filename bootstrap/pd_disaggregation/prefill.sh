@@ -31,10 +31,8 @@ export NCCL_IB_QPS_PER_CONNECTION=4
 export NCCL_IB_TC=160
 export NCCL_PXN_DISABLE=0
 
-export SGLANG_MOONCAKE_CUSTOM_MEM_POOL=NVLINK
-export MC_FORCE_MNNVL=True
-#export SGLANG_DISAGGREGATION_THREAD_POOL_SIZE=32
-#export SGLANG_DISAGGREGATION_QUEUE_SIZE=8
+export SGLANG_DISAGGREGATION_THREAD_POOL_SIZE=32
+export SGLANG_DISAGGREGATION_QUEUE_SIZE=8
 
 
 HEAD_NODE_ADDRESS=${LOCAL_IP}
@@ -43,17 +41,18 @@ MODEL_PATH=/sgl-workspace/sglang/Qwen3.5-35B-A3B-Memstream-SFT
 HOST_NUM=1
 NODE_INDEX=0
 MODEL_NAME=Qwen3.5-35B-A3B-Memstream-SFT
-MAX_INPUT_TOKEN_LEN=131072 #65536
+MAX_INPUT_TOKEN_LEN=65536
 MAX_OUTPUT_TOKEN_LEN=32768
 MAX_MODEL_LEN=`expr $MAX_INPUT_TOKEN_LEN + $MAX_OUTPUT_TOKEN_LEN`
+MAX_PREFILL_TOKENS=262144
 INFERENCE_TP_SIZE=4
-MAX_BATCH_SIZE=512
+MAX_BATCH_SIZE=256
 dtype=bfloat16
 HOST=0.0.0.0
 PORT=5001
-MEM_FRACTION_STATIC=0.6
+MEM_FRACTION_STATIC=0.7
 WATCH_DOG_TIMEOUT=100
-EXTRA_PARAM="--trust-remote-code --reasoning-parser qwen3 --chunked-prefill-size 131072"
+EXTRA_PARAM="--trust-remote-code --reasoning-parser qwen3 --chunked-prefill-size 32768"
 DISAGGREGATION_BOOTSTRAP_PORT=8000
 
 DISAGGREGATION_TRANSFER_BACKEND=mooncake
@@ -75,12 +74,12 @@ function build_cuda_graph_bs_list {
     echo "${cuda_graph_bs_list# }"
 }
 
-if [[ " ${EXTRA_PARAM} " != *" --cuda-graph-bs "* ]]; then
-    CUDA_GRAPH_BS=$(build_cuda_graph_bs_list "${MAX_BATCH_SIZE}")
-    if [ -n "${CUDA_GRAPH_BS}" ]; then
-        EXTRA_PARAM="${EXTRA_PARAM} --cuda-graph-bs ${CUDA_GRAPH_BS}"
-    fi
-fi
+#if [[ " ${EXTRA_PARAM} " != *" --cuda-graph-bs "* ]]; then
+#    CUDA_GRAPH_BS=$(build_cuda_graph_bs_list "${MAX_BATCH_SIZE}")
+#    if [ -n "${CUDA_GRAPH_BS}" ]; then
+#        EXTRA_PARAM="${EXTRA_PARAM} --cuda-graph-bs ${CUDA_GRAPH_BS}"
+#    fi
+#fi
 
 python3 -m sglang.launch_server \
   --model-path ${MODEL_PATH} \
@@ -103,6 +102,7 @@ python3 -m sglang.launch_server \
   --mem-fraction-static ${MEM_FRACTION_STATIC} \
   --watchdog-timeout ${WATCH_DOG_TIMEOUT} \
   ${EXTRA_PARAM} \
+  --disable-radix-cache \
   --enable-metrics
 
  # --log-requests

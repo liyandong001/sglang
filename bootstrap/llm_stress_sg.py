@@ -1662,7 +1662,7 @@ python llm_stress_sg.py --mode aisearch --aisearch-mode aisearch_prompt_output_v
  
  
 python llm_stress_sg.py --mode aigraph_memory --randomize-mode random_prefix --backend sglang \
- --model Qwen3.5-35B-A3B-Memstream-SFT --api-url 'http://21.100.2.167:8001' --co-num 800
+ --model Qwen3.5-35B-A3B-Memstream-SFT --api-url 'http://29.119.97.114:30000' --co-num 200,250
 
 """
 

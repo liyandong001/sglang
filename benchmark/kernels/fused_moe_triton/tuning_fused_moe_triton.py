@@ -494,6 +494,13 @@ def main(args: argparse.Namespace):
             print(f"Kernel time: {kernel_time:.2f} us")
 
 
+'''
+python benchmark/kernels/fused_moe_triton/tuning_fused_moe_triton.py \
+    --model /sgl-workspace/sglang/Qwen3.5-35B-A3B-Memstream-SFT \
+    --tp-size 4 \
+    --dtype auto \
+    --tune
+'''
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
