@@ -39,7 +39,7 @@ export TRANSFORMERS_OFFLINE=1
 # =============================================================================
 # VARIABLES —— 按你的真实环境修改
 # =============================================================================
-BASE_URL="http://29.119.97.114:3000" # 你的IP 和端口
+BASE_URL="http://29.119.97.111:3000" # 你的IP 和端口
 # MODEL:      要和服务端 --served-model-name 一致（HTTP 请求 payload 里的 "model"）
 # TOKENIZER:  本地 tokenizer 路径（用来在客户端算 token 数）
 MODEL="Qwen3.5-35B-A3B-Memstream-SFT"
@@ -47,7 +47,7 @@ TOKENIZER="/sgl-workspace/sglang/Qwen3.5-35B-A3B-Memstream-SFT"
 BACKEND="sglang-oai-chat"
 
 DATASET_NAME="random-ids"
-NUM_PROMPTS=160
+NUM_PROMPTS=400
 RANDOM_INPUT_LEN=16384
 RANDOM_OUTPUT_LEN=2048  #2048
 RANDOM_RANGE_RATIO=1
@@ -57,7 +57,7 @@ EXTRA_BODY='{"chat_template_kwargs": {"enable_thinking": false}}'
 
 # 阶梯压力档位（按需修改）
 # 建议：从小到大，覆盖"远未饱和 / 饱和点附近 / 明显过载" 三段
-CONCURRENCIES=(250)
+CONCURRENCIES=(120 140 160 180)
 
 # 档位之间冷却秒数（让上一档尾包处理完，服务回归稳态）
 COOLDOWN_SECONDS=10
@@ -160,7 +160,6 @@ for C in "${CONCURRENCIES[@]}"; do
     --extra-request-body "$EXTRA_BODY" \
     --output-file "$OUTPUT_FILE" \
     --output-details \
-    --fake-prefill \
     2>&1 | tee "${LOG_FILE}"
 
   # 注意：上面走了 pipe，要看 PIPESTATUS[0] 才是 python 的真实退出码

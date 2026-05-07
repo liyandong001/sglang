@@ -117,8 +117,9 @@ class KernelWrapper:
 
 
 def load_topk_ids(topk_ids_dir, i: int):
-    num_layers = 61
-    dense_layers = 3
+    # Qwen3-35B-A3B: 40 layers, all MoE (no dense layer)
+    num_layers = 40
+    dense_layers = 0
     moe_layers = num_layers - dense_layers
     return torch.load(
         f"{topk_ids_dir}/topk_ids_layer{i % moe_layers + dense_layers}_idx{i // moe_layers}.pt"
@@ -867,7 +868,15 @@ def main(args: argparse.Namespace):
     end = time.perf_counter()
     print(f"Tuning took {end - start:.2f} seconds")
 
-
+'''
+python tuning_fused_moe_triton_sep.py \
+    --model /mnt/wwfs_deamon/ww-ai-platform/experiments/Qwen3.5-35B-A3B-Memstream-SFT-V2_3_0421/hf_checkpoints/global_step_13710 \
+    --tp-size 4 \
+    --ep-size 1 \
+    --dtype auto \
+    --tune \
+    --topk-ids-dir /jizhi/jizhi2/worker/trainer/topk_ids_dump
+'''
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(

@@ -495,11 +495,11 @@ def main(args: argparse.Namespace):
 
 
 '''
-python benchmark/kernels/fused_moe_triton/tuning_fused_moe_triton.py \
-    --model /sgl-workspace/sglang/Qwen3.5-35B-A3B-Memstream-SFT \
+nohup python benchmark/kernels/fused_moe_triton/tuning_fused_moe_triton.py \
+    --model /mnt/wwfs_deamon/ww-ai-platform/pretrained_models/Qwen3.5-35B-A3B \
     --tp-size 4 \
     --dtype auto \
-    --tune
+    --tune &
 '''
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

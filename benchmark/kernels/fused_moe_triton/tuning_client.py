@@ -58,6 +58,7 @@ def openai_stream_test(model, ip, port):
     return ttft, tpot
 
 
+# python tuning_client.py --model auto --ip 127.0.0.1 --port 30000
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", type=str, default="auto")
