@@ -1,4 +1,4 @@
-FROM mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu129-base
+FROM mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-base
 
 WORKDIR /sgl-workspace
 
@@ -30,6 +30,7 @@ RUN apt-get update && \
     pciutils \
     iotop \
     nvtop \
+    ffmpeg \
     psmisc && \
     mkdir -p /run/sshd
 
@@ -44,7 +45,7 @@ RUN wget -O /usr/local/bin/ibtop https://github.com/JannikSt/ibtop/releases/late
 RUN pip install py-spy
 RUN apt-get update && \
     apt-get install -y --no-install-recommends strace net-tools
-RUN pip install ray
+RUN pip install ray distro
 
 COPY . /sgl-workspace/sglang
 

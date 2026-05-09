@@ -1,7 +1,19 @@
+## 查看版本
+```
+python3 python/tools/get_version_tag.py --tag-only
 
+```
 
 ## base镜像构建
 ```
+
+docker build --no-cache \
+  -f docker/Dockerfile \
+  --build-arg BRANCH_TYPE=local \
+  -t mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-base .
+  
+========================================================================================
+  
 
 docker build --no-cache \
   -f docker/Dockerfile \
@@ -27,7 +39,12 @@ docker build \
 
 docker run -it --security-opt seccomp=unconfined --network=host --entrypoint /bin/bash \
     mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9-test0
-docker push mirrors.tencent.com/yardenli/automodel:v0408-test1
+docker push mirrors.tencent.com/yardenli/automodel:v0408-test
+
+
+
+docker build \
+    --network=host -t mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-test3 -f docker/dev.dockerfile .
 ```
 
 
