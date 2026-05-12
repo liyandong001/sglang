@@ -20,7 +20,7 @@
 #          max-running-requests=256, mem-fraction-static=0.88, disable-radix-cache。
 python3 -m sglang.launch_server \
   --model-path /sgl-workspace/sglang/Qwen3.5-35B-A3B-Memstream-SFT \
-  --dist-init-addr 29.119.97.111:20000 \
+  --dist-init-addr 127.0.0.1:20000 \
   --nnodes 1 \
   --node-rank 0 \
   --trust-remote-code \
@@ -38,7 +38,8 @@ python3 -m sglang.launch_server \
   --reasoning-parser qwen3 \
   --chunked-prefill-size 32768 \
   --disable-radix-cache \
-  --enable-metrics
+  --enable-metrics \
+  --enable-mfu-metrics
 
 
 # 实验二：P-only 基线性能
