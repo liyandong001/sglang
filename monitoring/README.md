@@ -6,9 +6,9 @@
 
 项目内参考文档:
 
-- [SGLang Production Metrics](../../docs/references/production_metrics.md)
-- [SGLang Monitoring Example](../../examples/monitoring/README.md)
-- [SGLang Model Gateway Prometheus Metrics](../../docs/advanced_features/sgl_model_gateway.md#prometheus-metrics)
+- [SGLang Production Metrics](../docs/references/production_metrics.md)
+- [SGLang Monitoring Example](../examples/monitoring/README.md)
+- [SGLang Model Gateway Prometheus Metrics](../docs/advanced_features/sgl_model_gateway.md#prometheus-metrics)
 
 说明: `examples/monitoring` 是官方单机 quickstart，适合快速验证一个 SGLang server 的 metrics；本方案沿用其中比较成熟的 latency heatmap / 核心 PromQL 思路，但扩展为 HTTP SD 动态发现、多实例聚合和全量 SGLang 指标大盘。
 
@@ -614,13 +614,16 @@ Grafana 面板地址:
 http://<prometheus_host>:3000
 ```
 
-内置一份 SGLang 性能分析 dashboard:
+内置两份 SGLang 性能分析 dashboard:
 
 ```text
-http://<prometheus_host>:3000/d/prometheus-all-metrics/prometheus-all-metrics
+http://<prometheus_host>:3000/d/sglang-worker-metrics/sglang-worker-metrics
+http://<prometheus_host>:3000/d/sglang-gateway-metrics/sglang-gateway-metrics
 ```
 
-`SGLang Performance Metrics` 默认看最近 12 小时，按延迟、latency heatmap、吞吐、队列、KV/cache、PD disaggregation、MFU/带宽、HTTP、grammar/spec/retract、routing key 等维度组织面板。dashboard 尽量把不同量纲拆到不同面板里，例如 HTTP active requests 不和 req/s 混画，KV transfer speed/size 分开，spec accept rate/length 分开，grammar latency/size 分开，storage pages/bandwidth 分开。最后的 `All SGLang Metrics Browser` 会列出当前时间窗口里实际采到的所有 `sglang_*` metric 名、series 数和选中指标的最新 sample，适合确认本地数据里到底有哪些指标。离线 TSDB 或拷贝下来的历史数据尤其要注意时间窗口，窗口太短会显示 `No data`。
+`sglang worker metrics` 默认看最近 12 小时，按延迟、latency heatmap、吞吐、队列、KV/cache、PD disaggregation、MFU/带宽、HTTP、grammar/spec/retract、routing key 等维度组织 worker/engine 面板。dashboard 尽量把不同量纲拆到不同面板里，例如 HTTP active requests 不和 req/s 混画，KV transfer speed/size 分开，spec accept rate/length 分开，grammar latency/size 分开，storage pages/bandwidth 分开。最后的 `All SGLang Metrics Browser` 会列出当前时间窗口里实际采到的所有 `sglang_*` metric 名、series 数和选中指标的最新 sample，适合确认本地数据里到底有哪些指标。离线 TSDB 或拷贝下来的历史数据尤其要注意时间窗口，窗口太短会显示 `No data`。
+
+`sglang gateway metrics` 按 `sgl-model-gateway` 代码里的 HTTP、Router、Worker、Worker Resilience、Discovery、MCP 分区组织 gateway 面板，主要使用 `smg_*` 指标。
 
 MFU 面板是由 `sglang_estimated_flops_per_gpu_total` 派生出来的:
 
@@ -647,7 +650,8 @@ bootstrap/monitoring/
   grafana.ini
   grafana/provisioning/datasources/prometheus.yml
   grafana/provisioning/dashboards/sglang.yml
-  grafana/dashboards/prometheus-all-metrics.json
+  grafana/dashboards/sglang-worker-metrics.json
+  grafana/dashboards/sglang-gateway-metrics.json
   start.sh
   mock_http_sd.py
   README.md

@@ -1,6 +1,6 @@
 {
-  "uid": "prometheus-all-metrics",
-  "title": "SGLang Performance Metrics",
+  "uid": "sglang-worker-metrics",
+  "title": "sglang worker metrics",
   "tags": [
     "sglang",
     "prometheus",
@@ -8,7 +8,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 41,
-  "version": 37,
+  "version": 52,
   "refresh": "10s",
   "time": {
     "from": "now-12h",
@@ -233,7 +233,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Worker Up",
+      "title": "Workers Up (Live)",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
@@ -266,13 +266,14 @@
       },
       "targets": [
         {
-          "expr": "sum(last_over_time(up{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\"}[$__range]))",
+          "expr": "sum(up{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\"})",
           "legendFormat": "up",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "instant": true
         }
       ],
       "options": {
@@ -289,7 +290,8 @@
         },
         "textMode": "auto",
         "wideLayout": true
-      }
+      },
+      "description": "Current Prometheus up count at the dashboard time range end."
     },
     {
       "id": 3,
@@ -333,7 +335,8 @@
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "instant": true
         }
       ],
       "options": {
@@ -395,7 +398,8 @@
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "instant": true
         }
       ],
       "options": {
@@ -418,7 +422,7 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "Queue Requests",
+      "title": "Waiting Queue",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
@@ -451,13 +455,14 @@
       },
       "targets": [
         {
-          "expr": "sum(last_over_time(sglang_num_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
+          "expr": "sum(sglang_num_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
           "legendFormat": "waiting",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "instant": true
         }
       ],
       "options": {
@@ -474,7 +479,8 @@
         },
         "textMode": "auto",
         "wideLayout": true
-      }
+      },
+      "description": "Current waiting queue gauge at the dashboard time range end. For historical inspection, set the time range end (To) to the timestamp you want to inspect."
     },
     {
       "id": 6,
@@ -516,13 +522,14 @@
       },
       "targets": [
         {
-          "expr": "sum(increase(sglang_cached_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range])) / clamp_min(sum(increase(sglang_prompt_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range])), 1)",
+          "expr": "((sum(increase(sglang_cached_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range])) or vector(0)) / clamp_min(sum(increase(sglang_prompt_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range])), 1))",
           "legendFormat": "cache hit window",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "instant": true
         }
       ],
       "options": {
@@ -545,7 +552,7 @@
     {
       "id": 7,
       "type": "stat",
-      "title": "Generation Throughput",
+      "title": "Output Token/s (Window Avg)",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
@@ -578,16 +585,14 @@
       },
       "targets": [
         {
+          "expr": "sum(increase(sglang_generation_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range])) / $__range_s",
+          "legendFormat": "output token/s",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
           },
-          "editorMode": "code",
-          "expr": "sum(last_over_time(sglang_gen_throughput{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "instant": false,
-          "legendFormat": "token/s",
-          "range": true,
-          "refId": "A"
+          "instant": true
         }
       ],
       "options": {
@@ -604,7 +609,8 @@
         },
         "textMode": "auto",
         "wideLayout": true
-      }
+      },
+      "description": "Average output token throughput over the selected dashboard time range, derived from sglang_generation_tokens_total. This is intended for benchmark-window analysis and recent-window monitoring."
     },
     {
       "id": 8,
@@ -749,150 +755,6 @@
         }
       },
       "description": "Time to first token quantiles and average."
-    },
-    {
-      "id": 83,
-      "type": "timeseries",
-      "title": "E2E Request Latency Quantiles",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "sglang-prometheus"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 5,
-        "w": 8,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "barAlignment": 0,
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "gradientMode": "none",
-            "spanNulls": false,
-            "insertNulls": false,
-            "showPoints": "never",
-            "pointSize": 5,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisPlacement": "auto",
-            "axisLabel": "seconds",
-            "axisColorMode": "text",
-            "axisBorderShow": false,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "axisCenteredZero": false,
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "s",
-          "decimals": 2
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          },
-          "editorMode": "code",
-          "expr": "histogram_quantile(0.50, sum by (le, instance) (rate(sglang_e2e_request_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])))",
-          "instant": false,
-          "legendFormat": "p50 {{instance}}",
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          },
-          "editorMode": "code",
-          "expr": "histogram_quantile(0.90, sum by (le, instance) (rate(sglang_e2e_request_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])))",
-          "instant": false,
-          "legendFormat": "p90 {{instance}}",
-          "range": true,
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          },
-          "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_e2e_request_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])))",
-          "instant": false,
-          "legendFormat": "p95 {{instance}}",
-          "range": true,
-          "refId": "C"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          },
-          "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum by (le, instance) (rate(sglang_e2e_request_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])))",
-          "instant": false,
-          "legendFormat": "p99 {{instance}}",
-          "range": true,
-          "refId": "D"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          },
-          "editorMode": "code",
-          "expr": "sum by (instance) (rate(sglang_e2e_request_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) / sum by (instance) (rate(sglang_e2e_request_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval]))",
-          "instant": false,
-          "legendFormat": "avg {{instance}}",
-          "range": true,
-          "refId": "E"
-        }
-      ],
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "description": "End-to-end request latency quantiles and average."
     },
     {
       "id": 9,
@@ -1055,7 +917,8 @@
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "instant": true
         },
         {
           "expr": "1000 * sum by (instance) (rate(sglang_inter_token_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) / sum by (instance) (rate(sglang_inter_token_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval]))",
@@ -1064,7 +927,8 @@
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "instant": true
         },
         {
           "expr": "1000 * histogram_quantile(0.5, sum by (le, instance) (rate(sglang_inter_token_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])))",
@@ -1073,7 +937,8 @@
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "instant": true
         },
         {
           "expr": "1000 * histogram_quantile(0.95, sum by (le, instance) (rate(sglang_inter_token_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])))",
@@ -1091,7 +956,8 @@
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "instant": true
         }
       ],
       "options": {
@@ -1110,6 +976,150 @@
         }
       },
       "description": "TPOT is the primary signal here. Prometheus does not expose bench_serving request-level TPOT directly, so this panel shows an aggregate TPOT estimate from E2E/TTFT/generation-token counters; ITL curves are kept as server-side reference."
+    },
+    {
+      "id": 83,
+      "type": "timeseries",
+      "title": "E2E Request Latency Quantiles",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sglang-prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 5,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "barAlignment": 0,
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "pointSize": 5,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisLabel": "seconds",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.50, sum by (le, instance) (rate(sglang_e2e_request_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])))",
+          "instant": false,
+          "legendFormat": "p50 {{instance}}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.90, sum by (le, instance) (rate(sglang_e2e_request_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])))",
+          "instant": false,
+          "legendFormat": "p90 {{instance}}",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_e2e_request_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])))",
+          "instant": false,
+          "legendFormat": "p95 {{instance}}",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.99, sum by (le, instance) (rate(sglang_e2e_request_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])))",
+          "instant": false,
+          "legendFormat": "p99 {{instance}}",
+          "range": true,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (instance) (rate(sglang_e2e_request_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) / sum by (instance) (rate(sglang_e2e_request_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval]))",
+          "instant": false,
+          "legendFormat": "avg {{instance}}",
+          "range": true,
+          "refId": "E"
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "End-to-end request latency quantiles and average."
     },
     {
       "id": 10,
@@ -1973,7 +1983,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (endpoint, method, instance) (last_over_time(sglang_http_requests_active{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
+          "expr": "sum by (endpoint, method, instance) (sglang_http_requests_active{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
           "legendFormat": "active {{method}} {{endpoint}} {{instance}}",
           "refId": "A",
           "datasource": {
@@ -2176,7 +2186,7 @@
           }
         },
         {
-          "expr": "sum by (instance) (rate(sglang_cached_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) / sum by (instance) (rate(sglang_num_requests_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval]))",
+          "expr": "(sum by (instance) (rate(sglang_cached_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) or (0 * sum by (instance) (rate(sglang_num_requests_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])))) / clamp_min(sum by (instance) (rate(sglang_num_requests_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])), 1e-9)",
           "legendFormat": "cached prompt avg server {{instance}}",
           "refId": "D",
           "datasource": {
@@ -2236,7 +2246,7 @@
     {
       "id": 16,
       "type": "timeseries",
-      "title": "Scheduler Queues",
+      "title": "System Queue Gauges",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
@@ -2300,49 +2310,85 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_running_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "running {{instance}}",
-          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_running_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "running {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "A"
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "waiting {{instance}}",
-          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "waiting {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "B"
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_grammar_queue_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "grammar waiting {{instance}}",
-          "refId": "C",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_grammar_queue_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "grammar waiting {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "C"
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_paused_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "paused {{instance}}",
-          "refId": "D",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_prefill_bootstrap_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "prefill bootstrap {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "D"
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_retracted_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "retracted {{instance}}",
-          "refId": "E",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_prefill_inflight_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "prefill inflight {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          },
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_decode_prealloc_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "decode prealloc {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          },
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_decode_transfer_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "decode transfer {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "G"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          },
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_paused_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "paused {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "H"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          },
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_retracted_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "retracted {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "I"
         }
       ],
       "options": {
@@ -2359,12 +2405,13 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "description": "All Prometheus-exported SGLang request queue gauges sampled over time. Includes running/waiting, grammar, PD prefill/decode queues, paused, and retracted gauges. decode_retracted_queue_reqs exists in /v1/loads but is not currently exported as a Prometheus metric."
     },
     {
       "id": 17,
       "type": "bargauge",
-      "title": "Queue Snapshot",
+      "title": "Queue State (Live)",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
@@ -2381,6 +2428,7 @@
             "mode": "palette-classic"
           },
           "custom": {},
+          "decimals": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -2390,81 +2438,100 @@
               }
             ]
           },
-          "unit": "short",
-          "decimals": 0
+          "unit": "short"
         },
         "overrides": []
       },
       "targets": [
         {
-          "expr": "sum(last_over_time(sglang_num_running_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "running",
-          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
           },
-          "instant": true
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_running_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "instant": true,
+          "legendFormat": "running {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "A"
         },
         {
-          "expr": "sum(last_over_time(sglang_num_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "waiting",
-          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
           },
-          "instant": true
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "instant": true,
+          "legendFormat": "waiting {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "B"
         },
         {
-          "expr": "sum(last_over_time(sglang_num_grammar_queue_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "grammar waiting",
-          "refId": "C",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
           },
-          "instant": true
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_grammar_queue_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "instant": true,
+          "legendFormat": "grammar waiting {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "C"
         },
         {
-          "expr": "sum(last_over_time(sglang_num_prefill_bootstrap_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "prefill bootstrap",
-          "refId": "D",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
           },
-          "instant": true
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_prefill_bootstrap_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "instant": true,
+          "legendFormat": "prefill bootstrap {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "D"
         },
         {
-          "expr": "sum(last_over_time(sglang_num_prefill_inflight_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "prefill inflight",
-          "refId": "E",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
           },
-          "instant": true
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_prefill_inflight_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "instant": true,
+          "legendFormat": "prefill inflight {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "E"
         },
         {
-          "expr": "sum(last_over_time(sglang_num_decode_prealloc_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "decode prealloc",
-          "refId": "F",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
           },
-          "instant": true
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_decode_prealloc_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "instant": true,
+          "legendFormat": "decode prealloc {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "F"
         },
         {
-          "expr": "sum(last_over_time(sglang_num_decode_transfer_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "decode transfer",
-          "refId": "G",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
           },
-          "instant": true
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_decode_transfer_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "instant": true,
+          "legendFormat": "decode transfer {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "G"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          },
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_paused_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "instant": true,
+          "legendFormat": "paused {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "H"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          },
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_retracted_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "instant": true,
+          "legendFormat": "retracted {{runtime_role}} {{instance}} {{worker_id}}",
+          "refId": "I"
         }
       ],
       "options": {
@@ -2483,7 +2550,8 @@
         },
         "showUnfilled": true,
         "valueMode": "color"
-      }
+      },
+      "description": "Instant view of all Prometheus-exported SGLang request queue gauges at the dashboard time range end. With To=now and refresh enabled, this is the live queue state. decode_retracted_queue_reqs exists in /v1/loads but is not currently exported as a Prometheus metric."
     },
     {
       "id": 18,
@@ -2552,8 +2620,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_decode_sum_seq_lens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "decode sum seq lens {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_decode_sum_seq_lens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "decode sum seq lens {{runtime_role}} {{instance}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -2645,8 +2713,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_new_token_ratio{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "new token ratio {{instance}}",
+          "expr": "max by (runtime_role, instance, worker_id) (sglang_new_token_ratio{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "new token ratio {{runtime_role}} {{instance}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -2673,8 +2741,8 @@
     },
     {
       "id": 68,
-      "type": "stat",
-      "title": "Current CUDA Graph Batch",
+      "type": "bargauge",
+      "title": "Decode CUDA Graph Coverage (Window)",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
@@ -2690,72 +2758,68 @@
           "color": {
             "mode": "thresholds"
           },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "No CUDA graph",
-                  "color": "orange"
-                },
-                "1": {
-                  "text": "CUDA graph",
-                  "color": "green"
-                }
-              }
-            }
-          ],
+          "custom": {
+            "axisLabel": "coverage"
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "orange",
+                "color": "red",
                 "value": null
               },
               {
+                "color": "orange",
+                "value": 0.95
+              },
+              {
                 "color": "green",
-                "value": 1
+                "value": 0.99
               }
             ]
           },
-          "unit": "none",
-          "decimals": 0
+          "unit": "percentunit",
+          "decimals": 2,
+          "min": 0,
+          "max": 1
         },
         "overrides": []
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_is_cuda_graph{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "{{instance}}",
+          "expr": "(sum by (runtime_role, instance, worker_id) (increase(sglang_cuda_graph_passes_total{mode=\"decode_cuda_graph\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range])) or (0 * sum by (runtime_role, instance, worker_id) (increase(sglang_cuda_graph_passes_total{mode=~\"decode_.*\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range])))) / clamp_min(sum by (runtime_role, instance, worker_id) (increase(sglang_cuda_graph_passes_total{mode=~\"decode_.*\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range])), 1)",
+          "legendFormat": "{{worker_id}} {{instance}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          }
+          },
+          "instant": true
         }
       ],
       "options": {
+        "displayMode": "basic",
+        "maxVizHeight": 300,
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "namePlacement": "auto",
+        "orientation": "horizontal",
         "reduceOptions": {
-          "values": false,
           "calcs": [
             "lastNotNull"
           ],
-          "fields": ""
+          "fields": "",
+          "values": false
         },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "colorMode": "background",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "showPercentChange": false,
-        "percentChangeColorMode": "standard"
+        "showUnfilled": true,
+        "valueMode": "color"
       },
-      "description": "sglang_is_cuda_graph is a 0/1 gauge from SGLang scheduler stats. 1 means the latest reported batch can run through CUDA graph; 0 means the latest reported batch is not CUDA graph eligible. A flat 0 is valid data, not missing data."
+      "description": "Selected-window decode CUDA Graph coverage = decode_cuda_graph forward passes / all decode forward passes from sglang_cuda_graph_passes_total. This replaces the old sglang_is_cuda_graph gauge, which is not reliably updated. No data means no decode forward passes in the selected range."
     },
     {
       "id": 69,
       "type": "timeseries",
-      "title": "CUDA Graph Forward Pass Rate",
+      "title": "Forward Pass Rate by Graph Mode",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
@@ -2819,8 +2883,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (mode, instance) (rate(sglang_cuda_graph_passes_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval]))",
-          "legendFormat": "{{mode}} {{instance}}",
+          "expr": "sum by (mode, runtime_role, instance, worker_id) (rate(sglang_cuda_graph_passes_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval]))",
+          "legendFormat": "{{mode}} {{runtime_role}} {{instance}} {{worker_id}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -2843,7 +2907,7 @@
           "sort": "desc"
         }
       },
-      "description": "sglang_cuda_graph_passes_total is a counter split by mode: decode_cuda_graph / decode_none / prefill_cuda_graph / prefill_none. High decode_cuda_graph pass/s means decode forward passes are using CUDA graph; *_none means the corresponding forward pass did not use CUDA graph."
+      "description": "Rate of sglang_cuda_graph_passes_total. A forward pass is one scheduler/model forward iteration, not request/s or token/s. decode_cuda_graph and prefill_cuda_graph used graph execution; *_none did not."
     },
     {
       "id": 26,
@@ -2927,8 +2991,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "token usage {{instance}}",
+          "expr": "max by (runtime_role, instance, worker_id) (sglang_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "token usage {{runtime_role}} {{instance}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -2936,8 +3000,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_full_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "full attention {{instance}}",
+          "expr": "max by (runtime_role, instance, worker_id) (sglang_full_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "full attention {{runtime_role}} {{instance}}",
           "refId": "B",
           "datasource": {
             "type": "prometheus",
@@ -2945,8 +3009,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_pending_prealloc_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "pending prealloc {{instance}}",
+          "expr": "max by (runtime_role, instance, worker_id) (sglang_pending_prealloc_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "pending prealloc {{runtime_role}} {{instance}}",
           "refId": "C",
           "datasource": {
             "type": "prometheus",
@@ -2954,8 +3018,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_swa_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "SWA {{instance}}",
+          "expr": "max by (runtime_role, instance, worker_id) (sglang_swa_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "SWA {{runtime_role}} {{instance}}",
           "refId": "D",
           "datasource": {
             "type": "prometheus",
@@ -2963,8 +3027,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_mamba_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "Mamba {{instance}}",
+          "expr": "max by (runtime_role, instance, worker_id) (sglang_mamba_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "Mamba {{runtime_role}} {{instance}}",
           "refId": "E",
           "datasource": {
             "type": "prometheus",
@@ -2972,8 +3036,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_lora_pool_utilization{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "LoRA pool {{instance}}",
+          "expr": "max by (runtime_role, instance, worker_id) (sglang_lora_pool_utilization{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "LoRA pool {{runtime_role}} {{instance}}",
           "refId": "F",
           "datasource": {
             "type": "prometheus",
@@ -2995,7 +3059,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "description": "Current SGLang pool usage ratios by worker. token_usage is the max pressure across KV/SWA/Mamba pools; full/SWA/Mamba are pool-specific ratios."
     },
     {
       "id": 21,
@@ -3064,8 +3129,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_kv_used_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "KV used {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_kv_used_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "KV used {{runtime_role}} {{instance}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -3073,8 +3138,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_kv_evictable_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "KV evictable {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_kv_evictable_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "KV evictable {{runtime_role}} {{instance}}",
           "refId": "B",
           "datasource": {
             "type": "prometheus",
@@ -3082,8 +3147,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_kv_available_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "KV available {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_kv_available_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "KV available {{runtime_role}} {{instance}}",
           "refId": "C",
           "datasource": {
             "type": "prometheus",
@@ -3091,8 +3156,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_swa_used_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "SWA used {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_swa_used_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "SWA used {{runtime_role}} {{instance}}",
           "refId": "D",
           "datasource": {
             "type": "prometheus",
@@ -3100,8 +3165,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_mamba_used_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "Mamba used {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_mamba_used_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "Mamba used {{runtime_role}} {{instance}}",
           "refId": "E",
           "datasource": {
             "type": "prometheus",
@@ -3109,8 +3174,8 @@
           }
         },
         {
-          "expr": "max by (instance) (last_over_time(sglang_max_total_num_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "max total (per rank) {{instance}}",
+          "expr": "max by (runtime_role, instance, worker_id) (sglang_max_total_num_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "max total per rank {{runtime_role}} {{instance}}",
           "refId": "F",
           "datasource": {
             "type": "prometheus",
@@ -3133,12 +3198,12 @@
           "sort": "desc"
         }
       },
-      "description": "Token pool gauges are scheduler snapshots. max_total_num_tokens is emitted once per TP rank, so it uses max by(instance) instead of sum by(instance) to avoid multiplying capacity by TP size."
+      "description": "Current token-pool gauges. KV/SWA values are token slots; Mamba values are state slots. max_total_num_tokens is kept per rank to avoid double-counting replicated constants."
     },
     {
       "id": 22,
       "type": "bargauge",
-      "title": "Capacity Snapshot",
+      "title": "Token Pool Peak Usage (Window)",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
@@ -3152,7 +3217,7 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic"
+            "mode": "thresholds"
           },
           "custom": {
             "axisLabel": "ratio"
@@ -3163,6 +3228,18 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.7
+              },
+              {
+                "color": "orange",
+                "value": 0.85
+              },
+              {
+                "color": "red",
+                "value": 0.95
               }
             ]
           },
@@ -3175,8 +3252,8 @@
       },
       "targets": [
         {
-          "expr": "avg(last_over_time(sglang_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "token usage",
+          "expr": "max(max_over_time(sglang_full_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
+          "legendFormat": "full KV pool peak",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -3185,8 +3262,8 @@
           "instant": true
         },
         {
-          "expr": "sum(increase(sglang_cached_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range])) / clamp_min(sum(increase(sglang_prompt_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range])), 1)",
-          "legendFormat": "cache hit window",
+          "expr": "max(max_over_time(sglang_pending_prealloc_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
+          "legendFormat": "PD prealloc peak",
           "refId": "B",
           "datasource": {
             "type": "prometheus",
@@ -3195,8 +3272,8 @@
           "instant": true
         },
         {
-          "expr": "clamp_max(avg(sglang_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}) / 0.9, 1)",
-          "legendFormat": "derived token pressure",
+          "expr": "max(max_over_time(sglang_swa_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
+          "legendFormat": "SWA pool peak",
           "refId": "C",
           "datasource": {
             "type": "prometheus",
@@ -3205,8 +3282,8 @@
           "instant": true
         },
         {
-          "expr": "avg(last_over_time(sglang_fwd_occupancy{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]) / 100)",
-          "legendFormat": "forward active time",
+          "expr": "max(max_over_time(sglang_mamba_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
+          "legendFormat": "Mamba pool peak",
           "refId": "D",
           "datasource": {
             "type": "prometheus",
@@ -3216,7 +3293,7 @@
         }
       ],
       "options": {
-        "displayMode": "gradient",
+        "displayMode": "basic",
         "maxVizHeight": 300,
         "minVizHeight": 16,
         "minVizWidth": 8,
@@ -3232,7 +3309,7 @@
         "showUnfilled": true,
         "valueMode": "color"
       },
-      "description": "容量/压力快照。token/cache ratio 是 0..1；derived token pressure = token_usage / 0.9；forward active time 来自 sglang_fwd_occupancy / 100。"
+      "description": "Selected-window peak usage for SGLang token pools. Full KV, SWA, Mamba, and PD prealloc bars show which pool consumed capacity. Cache hit and forward active time are shown in their dedicated panels."
     },
     {
       "id": 23,
@@ -3538,7 +3615,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (rate(sglang_cached_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) / clamp_min(sum by (instance) (rate(sglang_prompt_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])), 1e-9)",
+          "expr": "((sum by (instance) (rate(sglang_cached_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) or (0 * sum by (instance) (rate(sglang_prompt_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])))) / clamp_min(sum by (instance) (rate(sglang_prompt_tokens_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])), 1e-9))",
           "legendFormat": "cache hit {{instance}}",
           "refId": "A",
           "datasource": {
@@ -3643,8 +3720,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_prefill_bootstrap_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "prefill bootstrap {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_prefill_bootstrap_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "prefill bootstrap {{runtime_role}} {{instance}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -3652,8 +3729,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_prefill_inflight_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "prefill inflight {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_prefill_inflight_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "prefill inflight {{runtime_role}} {{instance}}",
           "refId": "B",
           "datasource": {
             "type": "prometheus",
@@ -3661,8 +3738,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_decode_prealloc_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "decode prealloc {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_decode_prealloc_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "decode prealloc {{runtime_role}} {{instance}}",
           "refId": "C",
           "datasource": {
             "type": "prometheus",
@@ -3670,8 +3747,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_decode_transfer_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "decode transfer {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_decode_transfer_queue_reqs{priority=\"\",cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "decode transfer {{runtime_role}} {{instance}}",
           "refId": "D",
           "datasource": {
             "type": "prometheus",
@@ -4128,6 +4205,924 @@
       "description": "KV transfer size histogram in MB. Shows avg, p90, p95, and p99."
     },
     {
+      "id": 89,
+      "type": "timeseries",
+      "title": "Prefill / Forward",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sglang-prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 105,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "barAlignment": 0,
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "pointSize": 5,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisLabel": "",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_forward\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_forward\"}[$__rate_interval]))",
+          "legendFormat": "avg {{instance}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_forward\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{instance}}",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Latency for SGLang request stage=prefill_forward. avg is rate(_sum)/rate(_count); p95 is histogram_quantile over the stage histogram. No data means this stage was not emitted in the selected time range."
+    },
+    {
+      "id": 92,
+      "type": "timeseries",
+      "title": "Prefill / Bootstrap",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sglang-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 105,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "barAlignment": 0,
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "pointSize": 5,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisLabel": "",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_bootstrap\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_bootstrap\"}[$__rate_interval]))",
+          "legendFormat": "avg {{instance}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_bootstrap\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{instance}}",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Latency for SGLang request stage=prefill_bootstrap. avg is rate(_sum)/rate(_count); p95 is histogram_quantile over the stage histogram. No data means this stage was not emitted in the selected time range."
+    },
+    {
+      "id": 93,
+      "type": "timeseries",
+      "title": "Prefill / Transfer KV Cache",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sglang-prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 105,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "barAlignment": 0,
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "pointSize": 5,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisLabel": "",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_transfer_kv_cache\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_transfer_kv_cache\"}[$__rate_interval]))",
+          "legendFormat": "avg {{instance}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_transfer_kv_cache\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{instance}}",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Latency for SGLang request stage=prefill_transfer_kv_cache. avg is rate(_sum)/rate(_count); p95 is histogram_quantile over the stage histogram. No data means this stage was not emitted in the selected time range."
+    },
+    {
+      "id": 94,
+      "type": "timeseries",
+      "title": "Prefill / Chunked Prefill",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sglang-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 105,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "barAlignment": 0,
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "pointSize": 5,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisLabel": "",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"chunked_prefill\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"chunked_prefill\"}[$__rate_interval]))",
+          "legendFormat": "avg {{instance}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"chunked_prefill\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{instance}}",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Latency for SGLang request stage=chunked_prefill. avg is rate(_sum)/rate(_count); p95 is histogram_quantile over the stage histogram. No data means this stage was not emitted in the selected time range."
+    },
+    {
+      "id": 91,
+      "type": "timeseries",
+      "title": "Decode / Prepare",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sglang-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 113,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "barAlignment": 0,
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "pointSize": 5,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisLabel": "",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_prepare\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_prepare\"}[$__rate_interval]))",
+          "legendFormat": "avg {{instance}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_prepare\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{instance}}",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Latency for SGLang request stage=decode_prepare. avg is rate(_sum)/rate(_count); p95 is histogram_quantile over the stage histogram. No data means this stage was not emitted in the selected time range."
+    },
+    {
+      "id": 95,
+      "type": "timeseries",
+      "title": "Decode / Bootstrap",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sglang-prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 113,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "barAlignment": 0,
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "pointSize": 5,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisLabel": "",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_bootstrap\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_bootstrap\"}[$__rate_interval]))",
+          "legendFormat": "avg {{instance}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_bootstrap\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{instance}}",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Latency for SGLang request stage=decode_bootstrap. avg is rate(_sum)/rate(_count); p95 is histogram_quantile over the stage histogram. No data means this stage was not emitted in the selected time range."
+    },
+    {
+      "id": 96,
+      "type": "timeseries",
+      "title": "Decode / Waiting",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sglang-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 121,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "barAlignment": 0,
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "pointSize": 5,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisLabel": "",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_waiting\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_waiting\"}[$__rate_interval]))",
+          "legendFormat": "avg {{instance}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_waiting\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{instance}}",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Latency for SGLang request stage=decode_waiting. avg is rate(_sum)/rate(_count); p95 is histogram_quantile over the stage histogram. No data means this stage was not emitted in the selected time range."
+    },
+    {
+      "id": 97,
+      "type": "timeseries",
+      "title": "Decode / Transferred",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sglang-prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 113,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "barAlignment": 0,
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "pointSize": 5,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisLabel": "",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_transferred\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_transferred\"}[$__rate_interval]))",
+          "legendFormat": "avg {{instance}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_transferred\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{instance}}",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Latency for SGLang request stage=decode_transferred. avg is rate(_sum)/rate(_count); p95 is histogram_quantile over the stage histogram. No data means this stage was not emitted in the selected time range."
+    },
+    {
+      "id": 98,
+      "type": "timeseries",
+      "title": "Decode / Fake Output",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sglang-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 121,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "barAlignment": 0,
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "pointSize": 5,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisLabel": "",
+            "axisColorMode": "text",
+            "axisBorderShow": false,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "axisCenteredZero": false,
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"fake_output\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"fake_output\"}[$__rate_interval]))",
+          "legendFormat": "avg {{instance}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"fake_output\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{instance}}",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sglang-prometheus"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Latency for SGLang request stage=fake_output. avg is rate(_sum)/rate(_count); p95 is histogram_quantile over the stage histogram. No data means this stage was not emitted in the selected time range."
+    },
+    {
       "id": 30,
       "type": "timeseries",
       "title": "PD Failures and Retries",
@@ -4137,7 +5132,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 113,
+        "y": 129,
         "w": 8,
         "h": 8
       },
@@ -4247,7 +5242,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 113,
+        "y": 129,
         "w": 8,
         "h": 8
       },
@@ -4332,14 +5327,14 @@
     {
       "id": 32,
       "type": "timeseries",
-      "title": "DP Cooperation Forward Time",
+      "title": "DP Cooperation Forward Active Time",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
       },
       "gridPos": {
         "x": 16,
-        "y": 113,
+        "y": 129,
         "w": 8,
         "h": 8
       },
@@ -4389,15 +5384,15 @@
               }
             ]
           },
-          "unit": "suffix: s/s",
-          "decimals": 3
+          "unit": "percentunit",
+          "decimals": 1
         },
         "overrides": []
       },
       "targets": [
         {
-          "expr": "sum by (category, num_prefill_ranks, instance) (rate(sglang_dp_cooperation_forward_execution_seconds_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval]))",
-          "legendFormat": "{{category}} prefill_ranks={{num_prefill_ranks}} {{instance}}",
+          "expr": "clamp_max(sum by (category, num_prefill_ranks, runtime_role, instance, worker_id, dp_rank, tp_rank, pp_rank) (rate(sglang_dp_cooperation_forward_execution_seconds_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])), 1)",
+          "legendFormat": "{{category}} prefill_ranks={{num_prefill_ranks}} {{runtime_role}} {{instance}} dp={{dp_rank}} tp={{tp_rank}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -4419,7 +5414,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "description": "Forward active-time fraction for DP cooperation batches. 100% means one GPU/rank spent roughly the whole wall-clock interval in that category."
     },
     {
       "id": 40,
@@ -4428,7 +5424,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 121,
+        "y": 137,
         "w": 24,
         "h": 1
       },
@@ -4437,14 +5433,14 @@
     {
       "id": 82,
       "type": "timeseries",
-      "title": "MFU - ${gpu_peak_tflops:text}",
+      "title": "MFU per GPU - ${gpu_peak_tflops:text}",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 122,
+        "y": 138,
         "w": 6,
         "h": 8
       },
@@ -4502,16 +5498,13 @@
       },
       "targets": [
         {
+          "expr": "sum by (runtime_role, instance, worker_id, dp_rank, tp_rank, pp_rank) (rate(sglang_estimated_flops_per_gpu_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) / 1e12 / $gpu_peak_tflops",
+          "legendFormat": "MFU {{runtime_role}} {{instance}} dp={{dp_rank}} tp={{tp_rank}}",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          },
-          "editorMode": "code",
-          "expr": "sum by (instance) (rate(sglang_estimated_flops_per_gpu_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) / 1e12 / $gpu_peak_tflops",
-          "instant": false,
-          "legendFormat": "MFU {{instance}}",
-          "range": true,
-          "refId": "A"
+          }
         }
       ],
       "options": {
@@ -4529,7 +5522,7 @@
           "sort": "desc"
         }
       },
-      "description": "Estimated MFU = measured TFLOP/s per GPU / selected theoretical peak TFLOP/s. This is an estimate and is intentionally not capped at 100%; values above 100% indicate model/hardware/precision denominator mismatch or estimation error."
+      "description": "MFU estimate from sglang_estimated_flops_per_gpu_total divided by the selected per-GPU theoretical peak. The metric is per GPU/rank; rank labels are preserved to avoid summing multiple GPUs into one per-GPU value."
     },
     {
       "id": 34,
@@ -4541,7 +5534,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 122,
+        "y": 138,
         "w": 6,
         "h": 8
       },
@@ -4598,8 +5591,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (rate(sglang_estimated_flops_per_gpu_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) / 1e12",
-          "legendFormat": "TFLOP/s {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id, dp_rank, tp_rank, pp_rank) (rate(sglang_estimated_flops_per_gpu_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) / 1e12",
+          "legendFormat": "TFLOP/s {{runtime_role}} {{instance}} dp={{dp_rank}} tp={{tp_rank}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -4621,19 +5614,21 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "description": "Estimated TFLOP/s from SGLang's per-GPU MFU estimator. This is a model-level estimate, not a hardware profiler measurement."
     },
     {
       "id": 35,
       "type": "timeseries",
-      "title": "Estimated Memory Bandwidth per GPU",
+      "title": "Estimated Logical Memory Traffic per GPU",
+      "description": "Derived from sglang_estimated_{read,write}_bytes_per_gpu_total as bytes/s. This is SGLang's logical per-GPU byte traffic estimate for MFU analysis, not measured HBM bandwidth.",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
       },
       "gridPos": {
         "x": 12,
-        "y": 122,
+        "y": 138,
         "w": 6,
         "h": 8
       },
@@ -4683,15 +5678,15 @@
               }
             ]
           },
-          "unit": "suffix: GB/s",
+          "unit": "Bps",
           "decimals": 2
         },
         "overrides": []
       },
       "targets": [
         {
-          "expr": "sum by (instance) (rate(sglang_estimated_read_bytes_per_gpu_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) / 1024 / 1024 / 1024",
-          "legendFormat": "read GB/s {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id, dp_rank, tp_rank) (rate(sglang_estimated_read_bytes_per_gpu_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval]))",
+          "legendFormat": "read {{runtime_role}} {{instance}} dp={{dp_rank}} tp={{tp_rank}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -4699,8 +5694,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (rate(sglang_estimated_write_bytes_per_gpu_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])) / 1024 / 1024 / 1024",
-          "legendFormat": "write GB/s {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id, dp_rank, tp_rank) (rate(sglang_estimated_write_bytes_per_gpu_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval]))",
+          "legendFormat": "write {{runtime_role}} {{instance}} dp={{dp_rank}} tp={{tp_rank}}",
           "refId": "B",
           "datasource": {
             "type": "prometheus",
@@ -4727,14 +5722,14 @@
     {
       "id": 36,
       "type": "timeseries",
-      "title": "Forward Execution Time Rate",
+      "title": "Forward Active Time by Category per GPU",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
       },
       "gridPos": {
         "x": 18,
-        "y": 122,
+        "y": 138,
         "w": 6,
         "h": 8
       },
@@ -4784,15 +5779,15 @@
               }
             ]
           },
-          "unit": "suffix: s/s",
-          "decimals": 3
+          "unit": "percentunit",
+          "decimals": 1
         },
         "overrides": []
       },
       "targets": [
         {
-          "expr": "sum by (category, instance) (rate(sglang_forward_execution_seconds_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval]))",
-          "legendFormat": "{{category}} {{instance}}",
+          "expr": "clamp_max(sum by (category, runtime_role, instance, worker_id, dp_rank, tp_rank, pp_rank) (rate(sglang_forward_execution_seconds_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__rate_interval])), 1)",
+          "legendFormat": "{{category}} {{runtime_role}} {{instance}} dp={{dp_rank}} tp={{tp_rank}} pp={{pp_rank}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -4815,20 +5810,20 @@
           "sort": "desc"
         }
       },
-      "description": "来自当前源码 sglang_forward_execution_seconds_total 的 forward execution 累计时间速率，按 category 分类。单位 s/s，适合看 decode/extend 等 forward 类别占用。"
+      "description": "Rate of sglang_forward_execution_seconds_total from SGLang's device timer, shown as per-GPU wall-time fraction by forward category. 100% means one GPU/rank spent roughly the whole wall-clock interval in that category. The idle category is an IDLE forward batch used for DP synchronization, not host/service idle time."
     },
     {
       "id": 37,
       "type": "timeseries",
-      "title": "Scheduler Pressure / Forward Active Time",
-      "description": "这里不是 DCGM/NVML 的 GPU 硬件利用率。reported utilization 是 SGLang 原始上报的调度压力指标，当前代码只有在 max_running_requests_under_SLO 存在且大于 0 时才会更新它，否则会保持默认 0；derived token pressure 按同一段代码里的 token_usage / 0.9 计算。forward active time 来自 sglang_fwd_occupancy，是 SGLang device timer 统计的 forward pass GPU 活跃时间占 wall time 的比例，需要 SGLANG_ENABLE_METRICS_DEVICE_TIMER=true 才会有有效样本。",
+      "title": "Scheduler Pressure per Worker",
+      "description": "Worker-level pressure gauges. reported utilization is SGLang's scheduler ratio when max_running_requests_under_SLO is configured; prefill workers report -1 and are clamped to 0 here. token pressure is token_usage / 0.9. forward active comes from the device timer and is capped at 100% for readability.",
       "datasource": {
         "type": "prometheus",
         "uid": "sglang-prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 130,
+        "y": 146,
         "w": 12,
         "h": 8
       },
@@ -4887,40 +5882,31 @@
       },
       "targets": [
         {
+          "expr": "clamp_min(max by (runtime_role, instance, worker_id) (sglang_utilization{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}), 0)",
+          "legendFormat": "reported utilization {{runtime_role}} {{instance}}",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          },
-          "editorMode": "code",
-          "expr": "sum by (instance) (sglang_utilization{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
-          "instant": false,
-          "legendFormat": "reported utilization {{instance}}",
-          "range": true,
-          "refId": "A"
+          }
         },
         {
+          "expr": "clamp_max(max by (runtime_role, instance, worker_id) (sglang_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}) / 0.9, 1)",
+          "legendFormat": "token pressure {{runtime_role}} {{instance}}",
+          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          },
-          "editorMode": "code",
-          "expr": "clamp_max(sum by (instance) (sglang_token_usage{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}) / 0.9, 1)",
-          "instant": false,
-          "legendFormat": "derived token pressure {{instance}}",
-          "range": true,
-          "refId": "B"
+          }
         },
         {
+          "expr": "clamp_max(max by (runtime_role, instance, worker_id) (sglang_fwd_occupancy{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}) / 100, 1)",
+          "legendFormat": "forward active {{runtime_role}} {{instance}}",
+          "refId": "C",
           "datasource": {
             "type": "prometheus",
             "uid": "sglang-prometheus"
-          },
-          "editorMode": "code",
-          "expr": "sum by (instance) (sglang_fwd_occupancy{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}) / 100",
-          "instant": false,
-          "legendFormat": "forward active time {{instance}}",
-          "range": true,
-          "refId": "C"
+          }
         }
       ],
       "options": {
@@ -4949,7 +5935,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 130,
+        "y": 146,
         "w": 12,
         "h": 8
       },
@@ -5041,7 +6027,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 138,
+        "y": 154,
         "w": 12,
         "h": 8
       },
@@ -5136,7 +6122,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 138,
+        "y": 154,
         "w": 12,
         "h": 8
       },
@@ -5227,7 +6213,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 146,
+        "y": 162,
         "w": 24,
         "h": 1
       },
@@ -5243,7 +6229,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 147,
+        "y": 163,
         "w": 8,
         "h": 8
       },
@@ -5338,7 +6324,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 147,
+        "y": 163,
         "w": 8,
         "h": 8
       },
@@ -5432,7 +6418,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 147,
+        "y": 163,
         "w": 8,
         "h": 8
       },
@@ -5551,7 +6537,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 155,
+        "y": 171,
         "w": 8,
         "h": 8
       },
@@ -5662,7 +6648,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 155,
+        "y": 171,
         "w": 8,
         "h": 8
       },
@@ -5764,7 +6750,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 155,
+        "y": 171,
         "w": 8,
         "h": 8
       },
@@ -5821,8 +6807,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_retracted_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "retracted current {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_retracted_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "retracted current {{runtime_role}} {{instance}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -5830,8 +6816,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_paused_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "paused {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_paused_reqs{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "paused {{runtime_role}} {{instance}}",
           "refId": "B",
           "datasource": {
             "type": "prometheus",
@@ -5866,7 +6852,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 163,
+        "y": 179,
         "w": 8,
         "h": 8
       },
@@ -5968,7 +6954,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 163,
+        "y": 179,
         "w": 8,
         "h": 8
       },
@@ -6070,7 +7056,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 163,
+        "y": 179,
         "w": 8,
         "h": 8
       },
@@ -6163,7 +7149,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 171,
+        "y": 187,
         "w": 8,
         "h": 8
       },
@@ -6256,7 +7242,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 171,
+        "y": 187,
         "w": 8,
         "h": 8
       },
@@ -6346,7 +7332,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 179,
+        "y": 195,
         "w": 24,
         "h": 1
       },
@@ -6362,7 +7348,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 180,
+        "y": 196,
         "w": 8,
         "h": 8
       },
@@ -6419,7 +7405,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_routing_keys_active{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\"}[$__range]))",
+          "expr": "sum by (instance) (sglang_routing_keys_active{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\"})",
           "legendFormat": "active routing keys {{instance}}",
           "refId": "A",
           "datasource": {
@@ -6428,8 +7414,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_unique_running_routing_keys{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "unique running keys {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_unique_running_routing_keys{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "unique running keys {{runtime_role}} {{instance}}",
           "refId": "B",
           "datasource": {
             "type": "prometheus",
@@ -6463,7 +7449,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 180,
+        "y": 196,
         "w": 8,
         "h": 8
       },
@@ -6520,7 +7506,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (gt, le, instance) (last_over_time(sglang_routing_key_running_req_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
+          "expr": "sum by (gt, le, instance) (sglang_routing_key_running_req_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
           "legendFormat": "running {{gt}}<count<={{le}} {{instance}}",
           "refId": "A",
           "datasource": {
@@ -6529,7 +7515,7 @@
           }
         },
         {
-          "expr": "sum by (gt, le, instance) (last_over_time(sglang_routing_key_all_req_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
+          "expr": "sum by (gt, le, instance) (sglang_routing_key_all_req_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
           "legendFormat": "all {{gt}}<count<={{le}} {{instance}}",
           "refId": "B",
           "datasource": {
@@ -6565,7 +7551,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 180,
+        "y": 196,
         "w": 8,
         "h": 8
       },
@@ -6622,8 +7608,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_lora_pool_slots_used{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "LoRA slots used {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_lora_pool_slots_used{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "LoRA slots used {{runtime_role}} {{instance}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -6631,8 +7617,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_lora_pool_slots_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "LoRA slots total {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_lora_pool_slots_total{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "LoRA slots total {{runtime_role}} {{instance}}",
           "refId": "B",
           "datasource": {
             "type": "prometheus",
@@ -6667,7 +7653,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 188,
+        "y": 204,
         "w": 8,
         "h": 8
       },
@@ -6724,8 +7710,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_num_streaming_sessions{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "streaming sessions {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_num_streaming_sessions{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "streaming sessions {{runtime_role}} {{instance}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -6760,7 +7746,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 188,
+        "y": 204,
         "w": 8,
         "h": 8
       },
@@ -6817,8 +7803,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_streaming_session_held_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "streaming held tokens {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_streaming_session_held_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "streaming held tokens {{runtime_role}} {{instance}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -6853,7 +7839,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 188,
+        "y": 204,
         "w": 8,
         "h": 8
       },
@@ -6910,8 +7896,8 @@
       },
       "targets": [
         {
-          "expr": "sum by (instance) (last_over_time(sglang_hicache_host_used_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "host used {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_hicache_host_used_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "host used {{runtime_role}} {{instance}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -6919,8 +7905,8 @@
           }
         },
         {
-          "expr": "sum by (instance) (last_over_time(sglang_hicache_host_total_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"}[$__range]))",
-          "legendFormat": "host total {{instance}}",
+          "expr": "sum by (runtime_role, instance, worker_id) (sglang_hicache_host_total_tokens{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\"})",
+          "legendFormat": "host total {{runtime_role}} {{instance}}",
           "refId": "B",
           "datasource": {
             "type": "prometheus",
@@ -6954,7 +7940,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 196,
+        "y": 212,
         "w": 12,
         "h": 8
       },
@@ -7056,7 +8042,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 196,
+        "y": 212,
         "w": 12,
         "h": 8
       },
@@ -7158,7 +8144,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 204,
+        "y": 220,
         "w": 12,
         "h": 8
       },
@@ -7260,7 +8246,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 204,
+        "y": 220,
         "w": 12,
         "h": 8
       },
@@ -7358,7 +8344,7 @@
       "type": "row",
       "gridPos": {
         "x": 0,
-        "y": 212,
+        "y": 228,
         "w": 24,
         "h": 1
       },
@@ -7863,354 +8849,6 @@
           }
         }
       ]
-    },
-    {
-      "id": 89,
-      "type": "timeseries",
-      "title": "Prefill Stage Latency Quantiles",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "sglang-prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 105,
-        "w": 8,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "barAlignment": 0,
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "gradientMode": "none",
-            "spanNulls": false,
-            "insertNulls": false,
-            "showPoints": "never",
-            "pointSize": 5,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisPlacement": "auto",
-            "axisLabel": "",
-            "axisColorMode": "text",
-            "axisBorderShow": false,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "axisCenteredZero": false,
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "s",
-          "decimals": 2
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_forward\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_forward\"}[$__rate_interval]))",
-          "legendFormat": "prefill forward avg {{instance}}",
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.9, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_forward\"}[$__rate_interval])))",
-          "legendFormat": "prefill forward p90 {{instance}}",
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_forward\"}[$__rate_interval])))",
-          "legendFormat": "prefill forward p95 {{instance}}",
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.99, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"prefill_forward\"}[$__rate_interval])))",
-          "legendFormat": "prefill forward p99 {{instance}}",
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"chunked_prefill\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"chunked_prefill\"}[$__rate_interval]))",
-          "legendFormat": "chunked prefill avg {{instance}}",
-          "refId": "E",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.9, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"chunked_prefill\"}[$__rate_interval])))",
-          "legendFormat": "chunked prefill p90 {{instance}}",
-          "refId": "F",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"chunked_prefill\"}[$__rate_interval])))",
-          "legendFormat": "chunked prefill p95 {{instance}}",
-          "refId": "G",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.99, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"chunked_prefill\"}[$__rate_interval])))",
-          "legendFormat": "chunked prefill p99 {{instance}}",
-          "refId": "H",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        }
-      ],
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "description": "Prefill-side request stage latency from sglang_per_stage_req_latency_seconds. Includes prefill_forward and chunked_prefill when emitted by SGLang."
-    },
-    {
-      "id": 91,
-      "type": "timeseries",
-      "title": "Decode Stage Latency Quantiles",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "sglang-prometheus"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 105,
-        "w": 16,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "barAlignment": 0,
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "gradientMode": "none",
-            "spanNulls": false,
-            "insertNulls": false,
-            "showPoints": "never",
-            "pointSize": 5,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisPlacement": "auto",
-            "axisLabel": "seconds",
-            "axisColorMode": "text",
-            "axisBorderShow": false,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "axisCenteredZero": false,
-            "hideFrom": {
-              "tooltip": false,
-              "viz": false,
-              "legend": false
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "s",
-          "decimals": 2
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_loop\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_loop\"}[$__rate_interval]))",
-          "legendFormat": "decode loop avg {{instance}}",
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.9, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_loop\"}[$__rate_interval])))",
-          "legendFormat": "decode loop p90 {{instance}}",
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_loop\"}[$__rate_interval])))",
-          "legendFormat": "decode loop p95 {{instance}}",
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.99, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_loop\"}[$__rate_interval])))",
-          "legendFormat": "decode loop p99 {{instance}}",
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_waiting\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_waiting\"}[$__rate_interval]))",
-          "legendFormat": "decode waiting avg {{instance}}",
-          "refId": "E",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.9, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_waiting\"}[$__rate_interval])))",
-          "legendFormat": "decode waiting p90 {{instance}}",
-          "refId": "F",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_waiting\"}[$__rate_interval])))",
-          "legendFormat": "decode waiting p95 {{instance}}",
-          "refId": "G",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.99, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_waiting\"}[$__rate_interval])))",
-          "legendFormat": "decode waiting p99 {{instance}}",
-          "refId": "H",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "sum by (instance) (rate(sglang_per_stage_req_latency_seconds_sum{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_transferred\"}[$__rate_interval])) / sum by (instance) (rate(sglang_per_stage_req_latency_seconds_count{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_transferred\"}[$__rate_interval]))",
-          "legendFormat": "decode transferred avg {{instance}}",
-          "refId": "I",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.9, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_transferred\"}[$__rate_interval])))",
-          "legendFormat": "decode transferred p90 {{instance}}",
-          "refId": "J",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.95, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_transferred\"}[$__rate_interval])))",
-          "legendFormat": "decode transferred p95 {{instance}}",
-          "refId": "K",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        },
-        {
-          "expr": "histogram_quantile(0.99, sum by (le, instance) (rate(sglang_per_stage_req_latency_seconds_bucket{cluster=~\"$cluster\",job=~\"$job\",instance=~\"$instance\",model_name=~\"$model\",runtime_role=~\"$role\",stage=\"decode_transferred\"}[$__rate_interval])))",
-          "legendFormat": "decode transferred p99 {{instance}}",
-          "refId": "L",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "sglang-prometheus"
-          }
-        }
-      ],
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "description": "Decode-side request stage latency from sglang_per_stage_req_latency_seconds. decode_loop is the decode execution loop; decode_waiting and decode_transferred appear in disaggregated decode mode when emitted. This is not TPOT p95/p99."
     }
   ]
 }
