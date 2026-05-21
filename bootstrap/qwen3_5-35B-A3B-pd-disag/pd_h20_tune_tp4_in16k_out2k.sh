@@ -618,9 +618,12 @@ python3 -m sglang_router.launch_router \
 SGLANG_DISAGG_STAGING_BUFFER=1 \
 SGLANG_DISAGG_STAGING_BUFFER_SIZE_MB=256 \
 SGLANG_DISAGG_STAGING_POOL_SIZE_MB=12288 \
+SGLANG_OTLP_EXPORTER_SCHEDULE_DELAY_MILLIS=500 \
+SGLANG_OTLP_EXPORTER_MAX_EXPORT_BATCH_SIZE=256 \
+OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=grpc \
 python3 -m sglang.launch_server \
   --model-path /sgl-workspace/sglang/Qwen3.5-35B-A3B-Memstream-SFT \
-  --dist-init-addr 29.119.97.111:20000 \
+  --dist-init-addr 127.0.0.1:20000 \
   --nnodes 1 \
   --node-rank 0 \
   --trust-remote-code \
@@ -641,13 +644,18 @@ python3 -m sglang.launch_server \
   --reasoning-parser qwen3 \
   --chunked-prefill-size 32768 \
   --disable-radix-cache \
-  --enable-metrics
+  --enable-metrics \
+  --enable-trace --otlp-traces-endpoint 21.200.96.161:4317
+
 
 
 # 实验十 / D0 节点：decode 0，staging pool 12G
 SGLANG_DISAGG_STAGING_BUFFER=1 \
 SGLANG_DISAGG_STAGING_BUFFER_SIZE_MB=256 \
 SGLANG_DISAGG_STAGING_POOL_SIZE_MB=12288 \
+SGLANG_OTLP_EXPORTER_SCHEDULE_DELAY_MILLIS=500 \
+SGLANG_OTLP_EXPORTER_MAX_EXPORT_BATCH_SIZE=256 \
+OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=grpc \
 python3 -m sglang.launch_server \
   --model-path /sgl-workspace/sglang/Qwen3.5-35B-A3B-Memstream-SFT \
   --dist-init-addr 127.0.0.1:20001 \
@@ -675,13 +683,18 @@ python3 -m sglang.launch_server \
   --reasoning-parser qwen3 \
   --mamba-full-memory-ratio 0.5 \
   --disable-radix-cache \
-  --enable-metrics
+  --enable-metrics \
+  --enable-trace \
+  --otlp-traces-endpoint 21.200.96.161:4317
 
 
 # 实验十 / D1 节点：decode 1，staging pool 12G
 SGLANG_DISAGG_STAGING_BUFFER=1 \
 SGLANG_DISAGG_STAGING_BUFFER_SIZE_MB=256 \
 SGLANG_DISAGG_STAGING_POOL_SIZE_MB=12288 \
+SGLANG_OTLP_EXPORTER_SCHEDULE_DELAY_MILLIS=500 \
+SGLANG_OTLP_EXPORTER_MAX_EXPORT_BATCH_SIZE=256 \
+OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=grpc \
 python3 -m sglang.launch_server \
   --model-path /sgl-workspace/sglang/Qwen3.5-35B-A3B-Memstream-SFT \
   --dist-init-addr 127.0.0.1:21001 \
@@ -709,7 +722,9 @@ python3 -m sglang.launch_server \
   --reasoning-parser qwen3 \
   --mamba-full-memory-ratio 0.5 \
   --disable-radix-cache \
-  --enable-metrics
+  --enable-metrics \
+  --enable-trace \
+  --otlp-traces-endpoint 21.200.96.161:4317
 
 
 # 实验十 / router：1P2D P224
@@ -721,7 +736,8 @@ python3 -m sglang_router.launch_router \
   --decode http://29.119.97.104:5002 \
   --decode http://29.119.97.104:5003 \
   --decode-policy round_robin \
-  --disable-circuit-breaker
+  --disable-circuit-breaker \
+  --enable-trace --otlp-traces-endpoint 21.200.96.161:4317
 
 
 
