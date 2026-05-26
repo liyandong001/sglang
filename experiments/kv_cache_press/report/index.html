@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MiniMax-M2.5 Agent Serving 优化收益报告</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #647084;
+      --line: #d9e0ea;
+      --soft-line: #edf1f6;
+      --blue: #2367b3;
+      --green: #248a48;
+      --amber: #c56b17;
+      --red: #b64735;
+      --shadow: 0 14px 34px rgba(23, 32, 51, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      letter-spacing: 0;
+    }
+
+    .page {
+      width: min(1440px, calc(100vw - 40px));
+      margin: 0 auto;
+      padding: 28px 0 52px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 24px;
+      align-items: start;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 48px);
+      line-height: 1.08;
+      font-weight: 800;
+    }
+
+    .subtitle {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.7;
+      max-width: 900px;
+    }
+
+    .report-meta {
+      min-width: 206px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--muted);
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .report-meta strong {
+      display: block;
+      color: var(--ink);
+      font-size: 20px;
+      line-height: 1.3;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi, .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi {
+      padding: 17px 18px;
+      min-height: 128px;
+    }
+
+    .kpi .label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .kpi .value {
+      margin-top: 12px;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 800;
+    }
+
+    .kpi .delta {
+      margin-top: 12px;
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .kpi .delta.warn { color: var(--amber); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .panel {
+      padding: 18px;
+      min-width: 0;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.3;
+    }
+
+    .note, .chart-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .summary-list {
+      display: grid;
+      gap: 10px;
+      margin: 4px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .summary-list li {
+      padding-left: 18px;
+      position: relative;
+      color: #26334a;
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .summary-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 12px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #f8fafc;
+      color: #39465a;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .chart {
+      width: 100%;
+      min-height: 320px;
+    }
+
+    .chart.tall { min-height: 410px; }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      font-family: inherit;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1080px;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--soft-line);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #f7f9fc;
+      color: #47566c;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    th:first-child, td:first-child,
+    th:last-child, td:last-child { text-align: left; }
+
+    tbody tr:last-child td { border-bottom: 0; }
+
+    .gain { color: var(--green); font-weight: 800; }
+    .loss { color: var(--red); font-weight: 800; }
+    .neutral { color: var(--muted); font-weight: 700; }
+
+    .callout {
+      border-left: 4px solid var(--green);
+      background: #f2fbf6;
+      padding: 13px 15px;
+      border-radius: 8px;
+      line-height: 1.7;
+      color: #254735;
+      font-size: 14px;
+    }
+
+    .risk {
+      border-left-color: var(--amber);
+      background: #fff8ed;
+      color: #5a3a13;
+    }
+
+    .step-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 158px;
+      background: #fbfcfe;
+    }
+
+    .step-card strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+
+    .step-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    footer {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 1100px) {
+      .kpi-grid, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        width: min(100vw - 24px, 720px);
+        padding-top: 18px;
+      }
+      header { grid-template-columns: 1fr; }
+      .kpi-grid, .grid-3 { grid-template-columns: 1fr; }
+      .section-head { display: block; }
+      .chart { min-height: 360px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <p class="eyebrow">Agent Serving Performance Report</p>
+        <h1>MiniMax-M2.5 Agent Serving 优化收益报告</h1>
+        <p class="subtitle">
+          目标是评估 SGLang 在 Agent 场景下相对线上 vLLM 的吞吐、首字和尾延迟收益。报告口径：完整展示压测曲线；阶段收益按“平均首字 &lt;= 1.5s”作为可上线 SLA 标准取最佳点。
+        </p>
+      </div>
+      <div class="report-meta">
+        <strong>4 卡压测</strong>
+        模型：MiniMax-M2.5<br />
+        SLA：平均首字 &lt;= <span id="slaValue"></span>s<br />
+        生成日期：<span id="reportDate"></span>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpis"></section>
+
+    <section class="grid-2">
+      <article class="panel">
+        <div class="section-head">
+          <div>
+            <h2>结论摘要</h2>
+            <p class="note">以下结论由 build_report.py 从 CSV 离线计算生成；完整曲线保留所有压测点。</p>
+          </div>
+        </div>
+        <ul class="summary-list" id="summaryList"></ul>
+        <div class="tag-row" id="tagRow"></div>
+      </article>
+
+      <aside class="panel">
+        <h2>推荐上线配置</h2>
+        <p class="note" id="servingNote" style="margin-top: 10px;"></p>
+        <div style="height: 12px;"></div>
+        <div class="callout" id="slaNote"></div>
+        <div style="height: 12px;"></div>
+        <div class="callout risk" id="dataNote"></div>
+      </aside>
+    </section>
+
+    <section class="panel" style="margin-top: 16px;">
+      <div class="section-head">
+        <div>
+          <h2>TPOT 口径补充</h2>
+          <p class="chart-note" id="tpotIntro"></p>
+        </div>
+      </div>
+      <div class="callout" id="tpotFormula"></div>
+      <div style="height: 12px;"></div>
+      <div class="table-wrap">
+        <table id="tpotTable"></table>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top: 16px;">
+      <div class="section-head">
+        <div>
+          <h2>SLA 口径下的阶段收益</h2>
+          <p class="chart-note">每个方案取平均首字 &lt;= 1.5s 时 QPM 最高的点；柱顶展示相对上一步的 QPM 收益。</p>
+        </div>
+      </div>
+      <div class="chart tall" id="stageChart"></div>
+      <div class="legend" id="stageLegend"></div>
+    </section>
+
+    <section class="grid-2">
+      <article class="panel">
+        <div class="section-head">
+          <div>
+            <h2>完整吞吐曲线</h2>
+            <p class="chart-note">展示所有压测点，包括超过 SLA 的点；错误点使用空心标记。</p>
+          </div>
+        </div>
+        <div class="chart" id="qpmCurve"></div>
+        <div class="legend" id="curveLegend"></div>
+      </article>
+
+      <article class="panel">
+        <div class="section-head">
+          <div>
+            <h2>首字延迟曲线</h2>
+            <p class="chart-note">虚线是平均首字 SLA。曲线越早穿线，说明可上线并发上限越低。</p>
+          </div>
+        </div>
+        <div class="chart" id="ttftCurve"></div>
+        <div class="legend" id="ttftLegend"></div>
+      </article>
+    </section>
+
+    <section class="grid-2">
+      <article class="panel">
+        <div class="section-head">
+          <div>
+            <h2>输出吞吐曲线</h2>
+            <p class="chart-note">用于观察 decode 侧 token/s 和高并发压力边界。</p>
+          </div>
+        </div>
+        <div class="chart" id="outCurve"></div>
+        <div class="legend" id="outLegend"></div>
+      </article>
+
+      <article class="panel">
+        <div class="section-head">
+          <div>
+            <h2>尾延迟曲线</h2>
+            <p class="chart-note">用于观察 CPU KV 和 kernel 调优对长尾耗时的影响。</p>
+          </div>
+        </div>
+        <div class="chart" id="p99Curve"></div>
+        <div class="legend" id="p99Legend"></div>
+      </article>
+    </section>
+
+    <section class="panel" style="margin-top: 16px;">
+      <div class="section-head">
+        <div>
+          <h2>阶段收益明细表</h2>
+          <p class="chart-note">收益列均由 Python 离线计算；延迟收益为“下降为正、上升为负”。</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="stageTable"></table>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <article class="panel">
+        <div class="section-head">
+          <div>
+            <h2>关键对比</h2>
+            <p class="chart-note">同并发对比用于看 kernel/系统路径收益；SLA 最佳点对比用于看可上线容量收益。</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="matchedTable"></table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="section-head">
+          <div>
+            <h2>方案诊断</h2>
+            <p class="chart-note">由阶段数据归纳，帮助解释每一步为什么有效。</p>
+          </div>
+        </div>
+        <ul class="summary-list" id="diagnosisList"></ul>
+      </article>
+    </section>
+
+    <section class="panel" style="margin-top: 16px;">
+      <div class="section-head">
+        <div>
+          <h2>下一步调优方向</h2>
+          <p class="chart-note">按“最可能继续带来收益”和“风险可控”排序。</p>
+        </div>
+      </div>
+      <div class="grid-3" id="nextSteps"></div>
+    </section>
+
+    <footer id="footerNote"></footer>
+  </div>
+
+  <script type="application/json" id="data-json">{"vllmBase":{"label":"vLLM 基线","short":"vLLM Base","color":"#4c5b6f","sourceFile":"Agent-M2.5-助理-4卡-vllm_baseline.csv","rows":[{"c":1,"submitted":124,"responses":123,"err":0,"elapsed":360.002285957336,"submitQps":0.34444225727693,"submitQpm":20.6665354366158,"qps":0.3416644971376,"qpm":20.499869828256,"lat":2.86982858277918,"p99lat":11.9201162481308,"p999lat":12.0383583903313,"ttft":0.52634395816462,"p99ttft":1.74513565063477,"p999ttft":2.44749940395356,"inputTokens":3585797,"hit":0.92582151192608,"outputTokens":32048,"inputTps":9960.4839743294,"out":89.0216569452506,"avgInput":29152.8211382114,"avgOutput":260.552845528455,"sourceFile":"Agent-M2.5-助理-4卡-vllm_baseline.csv","avgTpotMs":9.028930581913587,"p99TpotMsEst":39.20196126834809},{"c":5,"submitted":260,"responses":255,"err":0,"elapsed":360.014129161835,"submitQps":0.72219387779396,"submitQpm":43.3316326676374,"qps":0.70830553399023,"qpm":42.4983320394136,"lat":5.82566981222115,"p99lat":28.476119427681,"p999lat":37.7565827584268,"ttft":0.75393397854824,"p99ttft":3.260016746521,"p999ttft":3.8519544491768,"inputTokens":6520334,"hit":0.88683555167573,"outputTokens":69252,"inputTps":18111.3280614299,"out":192.359117019181,"avgInput":25569.937254902,"avgOutput":271.576470588235,"sourceFile":"Agent-M2.5-助理-4卡-vllm_baseline.csv","avgTpotMs":18.74418652385747,"p99TpotMsEst":93.1939966041394},{"c":10,"submitted":283,"responses":273,"err":0,"elapsed":360.044634103775,"submitQps":0.78601365829113,"submitQpm":47.1608194974679,"qps":0.7582393240759,"qpm":45.4943594445538,"lat":12.0155738308316,"p99lat":59.357701520919,"p999lat":109.488790121079,"ttft":1.0699047317435,"p99ttft":5.89475445747375,"p999ttft":6.41817186355591,"inputTokens":6103730,"hit":0.81215650102478,"outputTokens":77100,"inputTps":16952.7036979552,"out":214.140116799457,"avgInput":22357.9853479854,"avgOutput":282.417582417582,"sourceFile":"Agent-M2.5-助理-4卡-vllm_baseline.csv","avgTpotMs":38.894759186888145,"p99TpotMsEst":189.9772807518265},{"c":15,"submitted":329,"responses":314,"err":0,"elapsed":360.062668561935,"submitQps":0.91372982740478,"submitQpm":54.8237896442865,"qps":0.87207041278146,"qpm":52.3242247668874,"lat":14.7412895738699,"p99lat":69.0967407798767,"p999lat":95.875009161234,"ttft":1.09747778078553,"p99ttft":5.78229575157166,"p999ttft":7.56039323329926,"inputTokens":6539145,"hit":0.77363019171467,"outputTokens":70132,"inputTps":18161.1301891331,"out":194.777204424169,"avgInput":20825.3025477707,"avgOutput":223.350318471338,"sourceFile":"Agent-M2.5-助理-4卡-vllm_baseline.csv","avgTpotMs":61.36178210530929,"p99TpotMsEst":284.7508627988161},{"c":18,"submitted":235,"responses":217,"err":0,"elapsed":360.067190647125,"submitQps":0.65265596562033,"submitQpm":39.15935793722,"qps":0.60266529591324,"qpm":36.1599177547946,"lat":26.7717476154802,"p99lat":189.989694480896,"p999lat":246.75803030777,"ttft":2.27443750772608,"p99ttft":13.1793103599548,"p999ttft":14.467017993927,"inputTokens":4369981,"hit":0.52162423589485,"outputTokens":51349,"inputTps":12136.5709331809,"out":142.609494377185,"avgInput":20138.1612903226,"avgOutput":236.63133640553,"sourceFile":"Agent-M2.5-助理-4卡-vllm_baseline.csv","avgTpotMs":103.96456804706726,"p99TpotMsEst":750.3687192803769},{"c":20,"submitted":287,"responses":267,"err":0,"elapsed":360.068165540695,"submitQps":0.79707129778893,"submitQpm":47.8242778673356,"qps":0.74152625961548,"qpm":44.4915755769289,"lat":22.4270101584745,"p99lat":110.612741641998,"p999lat":126.387038422108,"ttft":1.94664080223341,"p99ttft":11.8033074903488,"p999ttft":16.6677618012429,"inputTokens":5231517,"hit":0.63488429837846,"outputTokens":62733,"inputTps":14529.2405735012,"out":174.225343986734,"avgInput":19593.6966292135,"avgOutput":234.955056179775,"sourceFile":"Agent-M2.5-助理-4卡-vllm_baseline.csv","avgTpotMs":87.53975951904039,"p99TpotMsEst":422.3436576456051},{"c":25,"submitted":237,"responses":212,"err":0,"elapsed":360.073746919632,"submitQps":0.65819849968928,"submitQpm":39.4919099813569,"qps":0.58876827820307,"qpm":35.3260966921843,"lat":36.9753135150334,"p99lat":208.757258174418,"p999lat":243.787354293347,"ttft":5.16720731303377,"p99ttft":16.2642514300346,"p999ttft":17.0288955647946,"inputTokens":3940904,"hit":0.37907241587209,"outputTokens":51990,"inputTps":10944.7135030358,"out":144.387088602725,"avgInput":18589.1698113208,"avgOutput":245.235849056604,"sourceFile":"Agent-M2.5-助理-4卡-vllm_baseline.csv","avgTpotMs":130.2352063583745,"p99TpotMsEst":788.1439497433128},{"c":30,"submitted":221,"responses":191,"err":0,"elapsed":360.079055786133,"submitQps":0.6137541088512,"submitQpm":36.8252465310721,"qps":0.53043907145059,"qpm":31.8263442870352,"lat":47.0288771372191,"p99lat":148.017546153069,"p999lat":181.555897266866,"ttft":12.7229073322256,"p99ttft":38.9641491413116,"p999ttft":40.704567065239,"inputTokens":3549642,"hit":0.33865725050583,"outputTokens":52174,"inputTps":9857.9518662932,"out":144.895958711324,"avgInput":18584.5130890052,"avgOutput":273.162303664921,"sourceFile":"Agent-M2.5-助理-4卡-vllm_baseline.csv","avgTpotMs":126.04967456194849,"p99TpotMsEst":400.69251157581704}]},"vllmFp8":{"label":"vLLM FP8 KV","short":"vLLM FP8","color":"#2367b3","sourceFile":"Agent-M2.5-助理-4卡-vllm_kvfp8.csv","rows":[{"c":1,"submitted":127,"responses":126,"err":0,"elapsed":360.002054452896,"submitQps":0.35277576455225,"submitQpm":21.1665458731348,"qps":0.34999800262664,"qpm":20.9998801575983,"lat":2.83055619020311,"p99lat":13.6087090969086,"p999lat":16.2839664518834,"ttft":0.49483006151896,"p99ttft":1.55910217761993,"p999ttft":1.7549749314785,"inputTokens":3711428,"hit":0.91276134145671,"outputTokens":33485,"inputTps":10309.4633880363,"out":93.013358078992,"avgInput":29455.7777777778,"avgOutput":265.753968253968,"sourceFile":"Agent-M2.5-助理-4卡-vllm_kvfp8.csv","avgTpotMs":8.822251632668937,"p99TpotMsEst":45.512469553355125},{"c":5,"submitted":331,"responses":326,"err":0,"elapsed":360.008642911911,"submitQps":0.91942237087067,"submitQpm":55.1653422522399,"qps":0.90553381541945,"qpm":54.3320289251668,"lat":5.20402548795829,"p99lat":24.3616214394569,"p999lat":30.5630710303784,"ttft":0.56829353856163,"p99ttft":2.33605283498764,"p999ttft":2.72189520597458,"inputTokens":8623221,"hit":0.89260010847455,"outputTokens":84183,"inputTps":23952.8166053224,"out":233.836052709986,"avgInput":26451.5981595092,"avgOutput":258.230061349693,"sourceFile":"Agent-M2.5-助理-4卡-vllm_kvfp8.csv","avgTpotMs":18.021734804528098,"p99TpotMsEst":85.62595090519558},{"c":10,"submitted":356,"responses":346,"err":0,"elapsed":360.044219017029,"submitQps":0.9887674379884,"submitQpm":59.3260462793037,"qps":0.96099307175277,"qpm":57.6595843051659,"lat":9.94807393495747,"p99lat":49.6449240446091,"p999lat":91.7569885373128,"ttft":0.78141148310865,"p99ttft":4.3754357457161,"p999ttft":6.82591519713411,"inputTokens":7977435,"hit":0.82689235324387,"outputTokens":97226,"inputTps":22156.8201310926,"out":270.039053162527,"avgInput":23056.1705202312,"avgOutput":281.0,"sourceFile":"Agent-M2.5-助理-4卡-vllm_kvfp8.csv","avgTpotMs":32.73808018517436,"p99TpotMsEst":161.67674392461782},{"c":15,"submitted":416,"responses":401,"err":0,"elapsed":360.057150602341,"submitQps":1.15537213829547,"submitQpm":69.3223282977281,"qps":1.11371208523193,"qpm":66.8227251139158,"lat":12.4462066202092,"p99lat":64.7374658584595,"p999lat":82.7926203250887,"ttft":0.78438477385371,"p99ttft":3.396968126297,"p999ttft":4.82659487724305,"inputTokens":9159278,"hit":0.83367269778251,"outputTokens":107932,"inputTps":25438.4005002467,"out":299.763523150256,"avgInput":22841.0922693267,"avgOutput":269.15710723192,"sourceFile":"Agent-M2.5-助理-4卡-vllm_kvfp8.csv","avgTpotMs":43.48876659185309,"p99TpotMsEst":228.7483571304757},{"c":18,"submitted":404,"responses":386,"err":0,"elapsed":360.062549829483,"submitQps":1.12202727051543,"submitQpm":67.3216362309257,"qps":1.07203595648256,"qpm":64.3221573889537,"lat":15.4717673804476,"p99lat":87.9432774186133,"p999lat":102.336118248702,"ttft":0.90662829801826,"p99ttft":6.62231366634357,"p999ttft":12.2074603819847,"inputTokens":9172214,"hit":0.83774408229027,"outputTokens":109145,"inputTps":25473.946136147,"out":303.127887228729,"avgInput":23762.2124352332,"avgOutput":282.759067357513,"sourceFile":"Agent-M2.5-助理-4卡-vllm_kvfp8.csv","avgTpotMs":51.693594882425586,"p99TpotMsEst":288.61879944074616},{"c":20,"submitted":463,"responses":444,"err":0,"elapsed":360.017061471939,"submitQps":1.28605016136461,"submitQpm":77.1630096818766,"qps":1.23327488476433,"qpm":73.9964930858601,"lat":15.6089973932988,"p99lat":95.5313875818252,"p999lat":109.754770935059,"ttft":0.90092965504071,"p99ttft":6.96108850240707,"p999ttft":8.54768367815019,"inputTokens":9648538,"hit":0.82315144532778,"outputTokens":119879,"inputTps":26800.2243020142,"out":332.981441240233,"avgInput":21730.9414414414,"avgOutput":269.997747747748,"sourceFile":"Agent-M2.5-助理-4卡-vllm_kvfp8.csv","avgTpotMs":54.677289536455696,"p99TpotMsEst":329.2603741889866},{"c":25,"submitted":472,"responses":447,"err":0,"elapsed":360.07128405571,"submitQps":1.31085154773679,"submitQpm":78.6510928642073,"qps":1.24142085135242,"qpm":74.4852510811455,"lat":19.0180064714462,"p99lat":108.634778571129,"p999lat":134.99709476328,"ttft":1.09366688792338,"p99ttft":10.1218212270737,"p999ttft":10.9240447483063,"inputTokens":10109809,"hit":0.82741345558556,"outputTokens":126395,"inputTps":28077.2431673163,"out":351.027714780066,"avgInput":22617.0223713647,"avgOutput":282.762863534676,"sourceFile":"Agent-M2.5-助理-4卡-vllm_kvfp8.csv","avgTpotMs":63.61498232472679,"p99TpotMsEst":349.6307359608145},{"c":30,"submitted":370,"responses":340,"err":0,"elapsed":360.079236507416,"submitQps":1.02755161221961,"submitQpm":61.6530967331764,"qps":0.94423661663423,"qpm":56.654196998054,"lat":26.1587174352478,"p99lat":135.557455179692,"p999lat":226.674705657484,"ttft":1.71215276016909,"p99ttft":12.8038191270828,"p999ttft":14.2801053512097,"inputTokens":7152968,"hit":0.69759685769599,"outputTokens":92221,"inputTps":19864.9832447439,"out":256.113073595958,"avgInput":21038.1411764706,"avgOutput":271.238235294118,"sourceFile":"Agent-M2.5-助理-4卡-vllm_kvfp8.csv","avgTpotMs":90.46301182536924,"p99TpotMsEst":454.24229446661525}]},"sglFp8":{"label":"SGLang FP8 KV","short":"SGL FP8","color":"#0b8f84","sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8.csv","rows":[{"c":1,"submitted":121,"responses":120,"err":0,"elapsed":360.002219200134,"submitQps":0.33610903918549,"submitQpm":20.1665423511292,"qps":0.33333127853106,"qpm":19.9998767118637,"lat":2.97949166496595,"p99lat":17.1289305686951,"p999lat":26.4429658885003,"ttft":0.46685545643171,"p99ttft":1.18525747299194,"p999ttft":1.58255015301705,"inputTokens":3480477,"hit":0.90942678259331,"outputTokens":35147,"inputTps":9667.93206923293,"out":97.6299537210933,"avgInput":29003.975,"avgOutput":292.891666666667,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8.csv","avgTpotMs":8.608112171299526,"p99TpotMsEst":54.62188515957338},{"c":5,"submitted":306,"responses":301,"err":0,"elapsed":360.008840084076,"submitQps":0.84997912809179,"submitQpm":50.9987476855075,"qps":0.83609058024715,"qpm":50.1654348148293,"lat":5.71631023574905,"p99lat":29.2723135948181,"p999lat":45.5819312810903,"ttft":0.577557512296,"p99ttft":2.38537979125977,"p999ttft":2.55884006023407,"inputTokens":7869302,"hit":0.89297754743686,"outputTokens":80778,"inputTps":21858.6354661797,"out":224.377823558819,"avgInput":26143.8604651163,"avgOutput":268.365448504983,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8.csv","avgTpotMs":19.21995812169154,"p99TpotMsEst":100.56248462133365},{"c":10,"submitted":345,"responses":335,"err":0,"elapsed":360.044157028198,"submitQps":0.95821580010526,"submitQpm":57.4929480063158,"qps":0.93044142908772,"qpm":55.8264857452632,"lat":10.3764197079103,"p99lat":48.5023081731797,"p999lat":118.156235934738,"ttft":0.74079759227696,"p99ttft":4.23824837207794,"p999ttft":4.96417320537572,"inputTokens":7801637,"hit":0.82585565055129,"outputTokens":95820,"inputTps":21668.5560582198,"out":266.134023090105,"avgInput":23288.4686567164,"avgOutput":286.029850746269,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8.csv","avgTpotMs":33.80565961917751,"p99TpotMsEst":155.29622488735478},{"c":15,"submitted":426,"responses":411,"err":0,"elapsed":360.057839155197,"submitQps":1.18314324442851,"submitQpm":70.9885946657108,"qps":1.14148327103314,"qpm":68.4889962619886,"lat":12.17144691161,"p99lat":66.8644168138502,"p999lat":78.8472098159794,"ttft":0.79713649471311,"p99ttft":4.15046234130857,"p999ttft":4.44202727556229,"inputTokens":9503354,"hit":0.83913900292465,"outputTokens":103535,"inputTps":26393.964987119,"out":287.551023032644,"avgInput":23122.5158150852,"avgOutput":251.9099756691,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8.csv","avgTpotMs":45.33223673775859,"p99TpotMsEst":249.94603863518276},{"c":18,"submitted":388,"responses":370,"err":0,"elapsed":360.08288860321,"submitQps":1.07752968074957,"submitQpm":64.6517808449741,"qps":1.02754119040552,"qpm":61.652471424331,"lat":15.861056200878,"p99lat":97.7459110450745,"p999lat":125.862112044097,"ttft":0.92775845656524,"p99ttft":6.65687492370606,"p999ttft":6.66590558481216,"inputTokens":8520402,"hit":0.83314425774746,"outputTokens":110425,"inputTps":23662.335172469,"out":306.665502568998,"avgInput":23028.1135135135,"avgOutput":298.445945945946,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8.csv","avgTpotMs":50.20508078138859,"p99TpotMsEst":306.23727558862674},{"c":20,"submitted":463,"responses":443,"err":0,"elapsed":360.058633565903,"submitQps":1.28590167499832,"submitQpm":77.1541004998991,"qps":1.23035516635908,"qpm":73.8213099815449,"lat":15.3611403792491,"p99lat":85.1592172050475,"p999lat":99.6566037921907,"ttft":0.90878675592134,"p99ttft":7.46403441905975,"p999ttft":7.73323283243179,"inputTokens":9678633,"hit":0.82589772749933,"outputTokens":116624,"inputTps":26880.7135775248,"out":323.902801177114,"avgInput":21847.9300225734,"avgOutput":263.259593679458,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8.csv","avgTpotMs":55.10705412360199,"p99TpotMsEst":296.2529671305343},{"c":25,"submitted":465,"responses":441,"err":0,"elapsed":360.017001152039,"submitQps":1.29160567004342,"submitQpm":77.4963402026049,"qps":1.22494215158956,"qpm":73.4965290953737,"lat":18.25445667362,"p99lat":106.211353445053,"p999lat":141.630799884797,"ttft":1.16075525424378,"p99ttft":9.5197696685791,"p999ttft":10.1494460773468,"inputTokens":9987000,"hit":0.82560448583158,"outputTokens":121981,"inputTps":27740.3566166099,"out":338.820110188314,"avgInput":22646.2585034014,"avgOutput":276.600907029478,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8.csv","avgTpotMs":62.023385930104695,"p99TpotMsEst":350.839134815082},{"c":30,"submitted":372,"responses":342,"err":0,"elapsed":360.075039625168,"submitQps":1.03311798670423,"submitQpm":61.9870792022539,"qps":0.94980202003454,"qpm":56.9881212020722,"lat":28.0025167290927,"p99lat":171.341810188293,"p999lat":232.707910313133,"ttft":2.03632357176284,"p99ttft":12.9317275667191,"p999ttft":13.0115095677376,"inputTokens":7414320,"hit":0.62250172638893,"outputTokens":91142,"inputTps":20591.0412666154,"out":253.119461140315,"avgInput":21679.298245614,"avgOutput":266.497076023392,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8.csv","avgTpotMs":97.80218127540536,"p99TpotMsEst":596.6547164821391}]},"sglCpuKv":{"label":"SGLang CPU KV Cache","short":"SGL CPU KV","color":"#c56b17","sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","rows":[{"c":20,"submitted":480,"responses":460,"err":0,"elapsed":360.05944776535,"submitQps":1.33311319277703,"submitQpm":79.9867915666217,"qps":1.27756680974465,"qpm":76.6540085846792,"lat":15.0927172386128,"p99lat":80.9548294520378,"p999lat":104.408034970761,"ttft":1.00056618711223,"p99ttft":9.79276515960689,"p999ttft":10.5638368563652,"inputTokens":10020761,"hit":0.82082388752711,"outputTokens":117460,"inputTps":27830.8514390949,"out":326.223907549145,"avgInput":21784.2630434783,"avgOutput":255.347826086957,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","avgTpotMs":55.40503832213888,"p99TpotMsEst":279.78247499588167},{"c":25,"submitted":470,"responses":445,"err":0,"elapsed":360.063124656677,"submitQps":1.30532667139449,"submitQpm":78.3196002836694,"qps":1.23589440163946,"qpm":74.1536640983679,"lat":19.0100727177738,"p99lat":101.113017778397,"p999lat":205.761639984137,"ttft":1.03046496209134,"p99ttft":8.86995721817017,"p999ttft":9.3925620098114,"inputTokens":9883416,"hit":0.82859124820811,"outputTokens":126131,"inputTps":27449.1202325256,"out":350.302464658848,"avgInput":22209.9235955056,"avgOutput":283.440449438202,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","avgTpotMs":63.65804824148036,"p99TpotMsEst":326.59295346578756},{"c":30,"submitted":471,"responses":441,"err":0,"elapsed":360.08713388443,"submitQps":1.30801674283416,"submitQpm":78.4810045700496,"qps":1.22470357450077,"qpm":73.4822144700464,"lat":22.3039526479855,"p99lat":131.432851886749,"p999lat":181.387664365771,"ttft":1.15489090813531,"p99ttft":10.3770097255707,"p999ttft":10.8677166366577,"inputTokens":10010488,"hit":0.83194026105421,"outputTokens":120750,"inputTps":27800.182394778,"out":335.335502541879,"avgInput":22699.5192743764,"avgOutput":273.809523809524,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","avgTpotMs":77.52317970620591,"p99TpotMsEst":443.73759563357345},{"c":35,"submitted":540,"responses":505,"err":0,"elapsed":360.086919546127,"submitQps":1.49963792264558,"submitQpm":89.9782753587347,"qps":1.40243916840003,"qpm":84.1463501040019,"lat":22.6841961128877,"p99lat":132.222050313949,"p999lat":158.091309186936,"ttft":1.18903115433041,"p99ttft":10.9187500667572,"p999ttft":11.4129941101074,"inputTokens":11029627,"hit":0.83226604127229,"outputTokens":123855,"inputTps":30630.4572626585,"out":343.958620202348,"avgInput":21840.8455445545,"avgOutput":245.257425742574,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","avgTpotMs":88.002094074353,"p99TpotMsEst":496.6207265896387},{"c":40,"submitted":557,"responses":517,"err":0,"elapsed":360.089421987534,"submitQps":1.54683799631105,"submitQpm":92.8102797786629,"qps":1.43575447772498,"qpm":86.1452686634986,"lat":24.7687812234262,"p99lat":130.695287647247,"p999lat":195.919978234291,"ttft":1.36120775313165,"p99ttft":13.182184009552,"p999ttft":13.3609743814468,"inputTokens":11245278,"hit":0.83652107133323,"outputTokens":127966,"inputTps":31229.1261929636,"out":355.372838484631,"avgInput":21751.0212765957,"avgOutput":247.516441005803,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","avgTpotMs":94.9533969206684,"p99TpotMsEst":476.69479227524926},{"c":45,"submitted":562,"responses":517,"err":0,"elapsed":360.097272157669,"submitQps":1.56068941214841,"submitQpm":93.6413647289049,"qps":1.43572317807959,"qpm":86.1433906847755,"lat":28.2136491603962,"p99lat":132.270332832336,"p999lat":198.287248534204,"ttft":3.10307179198274,"p99ttft":13.4959341621399,"p999ttft":14.1265888118744,"inputTokens":11378845,"hit":0.83538039229816,"outputTokens":126505,"inputTps":31599.3646156191,"out":351.3078542417,"avgInput":22009.3713733075,"avgOutput":244.690522243714,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","avgTpotMs":103.04289693835719,"p99TpotMsEst":487.39851503707746},{"c":50,"submitted":551,"responses":501,"err":0,"elapsed":360.103299617767,"submitQps":1.5301164987515,"submitQpm":91.8069899250899,"qps":1.39126745167786,"qpm":83.4760471006716,"lat":30.7446350289914,"p99lat":143.912961244583,"p999lat":169.342636823656,"ttft":4.07020723224876,"p99ttft":15.3188636302948,"p999ttft":15.5651253461838,"inputTokens":10599394,"hit":0.82290591330033,"outputTokens":124159,"inputTps":29434.3151291609,"out":344.787176712318,"avgInput":21156.4750499002,"avgOutput":247.822355289421,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","avgTpotMs":108.0713607382302,"p99TpotMsEst":520.9985840362808},{"c":60,"submitted":703,"responses":629,"err":15,"elapsed":360.164260864258,"submitQps":1.95188717035129,"submitQpm":117.113230221077,"qps":1.74642536294589,"qpm":104.785521776753,"lat":30.382287019766,"p99lat":128.133976211548,"p999lat":192.174234808923,"ttft":4.18332135051915,"p99ttft":17.5940430736542,"p999ttft":18.5392194652557,"inputTokens":12517267,"hit":0.82806063016791,"outputTokens":137631,"inputTps":34754.3283999454,"out":382.133973175844,"avgInput":19900.2655007949,"avgOutput":218.809220985692,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","avgTpotMs":120.28400611637959,"p99TpotMsEst":507.50805056667105},{"c":64,"submitted":624,"responses":560,"err":0,"elapsed":360.260129213333,"submitQps":1.73208176370383,"submitQpm":103.92490582223,"qps":1.5544323520419,"qpm":93.265941122514,"lat":35.1563919667687,"p99lat":140.045163829327,"p999lat":192.730424998284,"ttft":7.194204135452,"p99ttft":27.8368108105659,"p999ttft":30.0604331493378,"inputTokens":11279988,"hit":0.82496541662988,"outputTokens":133048,"inputTps":31310.6754961507,"out":369.310920668698,"avgInput":20142.8357142857,"avgOutput":237.585714285714,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","avgTpotMs":118.19051676783839,"p99TpotMsEst":474.2820307537761}]},"sglMoeOpt":{"label":"SGLang MoE Kernel Opt","short":"SGL MoE Opt","color":"#248a48","sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","rows":[{"c":1,"submitted":130,"responses":129,"err":0,"elapsed":360.002259969711,"submitQps":0.36110884418042,"submitQpm":21.6665306508249,"qps":0.35833108384057,"qpm":21.499865030434,"lat":2.72474949858909,"p99lat":14.7049601459503,"p999lat":16.3710927753449,"ttft":0.50033629217813,"p99ttft":1.31343579292297,"p999ttft":1.57397567176819,"inputTokens":3794212,"hit":0.91334063568404,"outputTokens":35364,"inputTps":10539.4116145805,"out":98.2327166584325,"avgInput":29412.496124031,"avgOutput":274.139534883721,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":8.143871253782141,"p99TpotMsEst":49.02814365093019},{"c":10,"submitted":391,"responses":381,"err":0,"elapsed":360.050382375717,"submitQps":1.0859591299975,"submitQpm":65.1575477998498,"qps":1.05818523920472,"qpm":63.4911143522834,"lat":9.09389035970833,"p99lat":65.081055355072,"p999lat":91.9216794776918,"ttft":0.71366755042489,"p99ttft":4.2548849105835,"p999ttft":4.8148358631134,"inputTokens":8731326,"hit":0.82849454939605,"outputTokens":110901,"inputTps":24250.2894800116,"out":308.015226280953,"avgInput":22916.8661417323,"avgOutput":291.07874015748,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":28.889476025488545,"p99TpotMsEst":209.68848117399693},{"c":20,"submitted":547,"responses":527,"err":0,"elapsed":360.069408893585,"submitQps":1.51915154825513,"submitQpm":91.1490928953079,"qps":1.46360670188383,"qpm":87.8164021130297,"lat":13.0162804009114,"p99lat":71.4259618139267,"p999lat":93.4764388608933,"ttft":0.84468174523602,"p99ttft":6.4890688610077,"p999ttft":6.67428491020203,"inputTokens":11591720,"hit":0.84026322236907,"outputTokens":132329,"inputTps":32193.0153289579,"out":367.509698773406,"avgInput":21995.6736242884,"avgOutput":251.098671726755,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":48.667186321458935,"p99TpotMsEst":259.64509329288137},{"c":25,"submitted":522,"responses":495,"err":2,"elapsed":360.070538520813,"submitQps":1.44971594217178,"submitQpm":86.9829565303067,"qps":1.37473063481807,"qpm":82.483838089084,"lat":17.1578149728101,"p99lat":92.5024451875687,"p999lat":125.072727436067,"ttft":1.03910370162039,"p99ttft":8.52973603248596,"p999ttft":8.87754951763153,"inputTokens":10989329,"hit":0.83489283103636,"outputTokens":143306,"inputTps":30519.9338028173,"out":397.99423909745,"avgInput":22200.6646464646,"avgOutput":289.507070707071,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":55.86938036453003,"p99TpotMsEst":291.0594494245255},{"c":30,"submitted":512,"responses":482,"err":0,"elapsed":360.083485841751,"submitQps":1.42189247808219,"submitQpm":85.3135486849313,"qps":1.33857846569456,"qpm":80.3147079416736,"lat":20.7310474205809,"p99lat":120.295577065945,"p999lat":166.873775791408,"ttft":1.12115576603601,"p99ttft":10.3389685249329,"p999ttft":10.9151413071156,"inputTokens":11135801,"hit":0.83009529354916,"outputTokens":137483,"inputTps":30925.6087486721,"out":381.808678836276,"avgInput":23103.3215767635,"avgOutput":285.234439834025,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":68.99196193816564,"p99TpotMsEst":386.85181361280434},{"c":35,"submitted":560,"responses":525,"err":0,"elapsed":360.09165930748,"submitQps":1.55515959763406,"submitQpm":93.3095758580434,"qps":1.45796212278193,"qpm":87.4777273669157,"lat":21.5356931881678,"p99lat":122.350670976639,"p999lat":160.73687056351,"ttft":1.18453298432486,"p99ttft":10.3429919719696,"p999ttft":10.9973403787613,"inputTokens":11605195,"hit":0.8301606306486,"outputTokens":136435,"inputTps":32228.4471190442,"out":378.889642327147,"avgInput":22105.1333333333,"avgOutput":259.87619047619,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":78.61348765372351,"p99TpotMsEst":432.668909406604},{"c":40,"submitted":627,"responses":587,"err":0,"elapsed":360.093118190765,"submitQps":1.74121628080611,"submitQpm":104.472976848367,"qps":1.63013390244528,"qpm":97.8080341467165,"lat":21.907775443904,"p99lat":115.073456101417,"p999lat":162.906299865724,"ttft":1.26938410918189,"p99ttft":11.8492863893509,"p999ttft":12.6111420826912,"inputTokens":13053363,"hit":0.84514618952986,"outputTokens":144243,"inputTps":36249.9651911836,"out":400.571387547553,"avgInput":22237.4156729131,"avgOutput":245.729131175469,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":84.33156786686148,"p99TpotMsEst":421.7894666493754},{"c":45,"submitted":610,"responses":565,"err":0,"elapsed":360.107219457626,"submitQps":1.69393993521915,"submitQpm":101.636396113149,"qps":1.56897715311282,"qpm":94.1386291867692,"lat":26.5656049158721,"p99lat":123.670487575531,"p999lat":209.31411483288,"ttft":2.61879963199649,"p99ttft":12.4768490314484,"p999ttft":13.6153117647171,"inputTokens":12818531,"hit":0.83740266337851,"outputTokens":145798,"inputTps":35596.4288061388,"out":404.873860123085,"avgInput":22687.6654867257,"avgOutput":258.049557522124,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":93.16026650547545,"p99TpotMsEst":432.5766580419508},{"c":50,"submitted":606,"responses":556,"err":0,"elapsed":360.112175703049,"submitQps":1.68280897144592,"submitQpm":100.968538286755,"qps":1.54396334673916,"qpm":92.6378008043497,"lat":29.1928663030803,"p99lat":139.61702311039,"p999lat":195.594673037534,"ttft":4.22216387018025,"p99ttft":13.3651431083679,"p999ttft":13.6105964815617,"inputTokens":12118887,"hit":0.83096739824375,"outputTokens":144831,"inputTps":33653.0887253124,"out":402.183013438093,"avgInput":21796.559352518,"avgOutput":260.487410071942,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":96.23088236141017,"p99TpotMsEst":486.5433739811083},{"c":55,"submitted":606,"responses":551,"err":0,"elapsed":360.119369029999,"submitQps":1.68277535760516,"submitQpm":100.966521456309,"qps":1.53004822118885,"qpm":91.8028932713309,"lat":31.2980655793053,"p99lat":113.343872904778,"p999lat":178.490861570836,"ttft":5.9466088415274,"p99ttft":18.4868012666702,"p999ttft":19.4427203655243,"inputTokens":11467766,"hit":0.81627337007051,"outputTokens":142469,"inputTps":31844.3465867694,"out":395.616043601731,"avgInput":20812.6424682396,"avgOutput":258.56442831216,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":98.42763188965183,"p99TpotMsEst":368.2848297791495},{"c":60,"submitted":752,"responses":677,"err":15,"elapsed":360.276121616364,"submitQps":2.08728792967512,"submitQpm":125.237275780507,"qps":1.87911426647614,"qpm":112.746855988568,"lat":28.0031736664793,"p99lat":101.555879611969,"p999lat":169.883912883762,"ttft":4.29959040906616,"p99ttft":19.3187969779968,"p999ttft":19.9237389822006,"inputTokens":13665893,"hit":0.8249536272529,"outputTokens":145832,"inputTps":37931.7200892708,"out":404.778422021784,"avgInput":20185.9571639586,"avgOutput":215.409158050222,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":110.55303548116609,"p99TpotMsEst":383.5520990885541},{"c":64,"submitted":668,"responses":605,"err":0,"elapsed":360.26879119873,"submitQps":1.85417115309197,"submitQpm":111.250269185518,"qps":1.67930171799497,"qpm":100.758103079698,"lat":34.0068896679839,"p99lat":144.749007062912,"p999lat":215.87546882153,"ttft":7.7456832570478,"p99ttft":28.9565071487427,"p999ttft":30.6922080688478,"inputTokens":12356984,"hit":0.83509827317086,"outputTokens":150401,"inputTps":34299.3462155973,"out":417.468855682912,"avgInput":20424.7669421488,"avgOutput":248.596694214876,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":106.06444683847593,"p99TpotMsEst":467.66577510796304}]}}</script>
+  <script type="application/json" id="report-json">{"generatedAt":"2026-05-26","slaTtft":1.5,"series":["vllmBase","vllmFp8","sglFp8","sglCpuKv","sglMoeOpt"],"stageRows":[{"key":"vllmBase","name":"vLLM 基线","best":{"c":15,"submitted":329,"responses":314,"err":0,"elapsed":360.062668561935,"submitQps":0.91372982740478,"submitQpm":54.8237896442865,"qps":0.87207041278146,"qpm":52.3242247668874,"lat":14.7412895738699,"p99lat":69.0967407798767,"p999lat":95.875009161234,"ttft":1.09747778078553,"p99ttft":5.78229575157166,"p999ttft":7.56039323329926,"inputTokens":6539145,"hit":0.77363019171467,"outputTokens":70132,"inputTps":18161.1301891331,"out":194.777204424169,"avgInput":20825.3025477707,"avgOutput":223.350318471338,"sourceFile":"Agent-M2.5-助理-4卡-vllm_baseline.csv","avgTpotMs":61.36178210530929,"p99TpotMsEst":284.7508627988161},"conclusion":"线上基线，可上线最佳点代表当前线上容量基准。","gainVsPrev":{},"gainVsBase":{"qpm":0.0,"out":0.0,"ttftLatency":0.0,"avgLatency":0.0,"p99Latency":0.0,"p99TtftLatency":0.0,"hit":0.0}},{"key":"vllmFp8","name":"vLLM FP8 KV","best":{"c":25,"submitted":472,"responses":447,"err":0,"elapsed":360.07128405571,"submitQps":1.31085154773679,"submitQpm":78.6510928642073,"qps":1.24142085135242,"qpm":74.4852510811455,"lat":19.0180064714462,"p99lat":108.634778571129,"p999lat":134.99709476328,"ttft":1.09366688792338,"p99ttft":10.1218212270737,"p999ttft":10.9240447483063,"inputTokens":10109809,"hit":0.82741345558556,"outputTokens":126395,"inputTps":28077.2431673163,"out":351.027714780066,"avgInput":22617.0223713647,"avgOutput":282.762863534676,"sourceFile":"Agent-M2.5-助理-4卡-vllm_kvfp8.csv","avgTpotMs":63.61498232472679,"p99TpotMsEst":349.6307359608145},"conclusion":"KV cache footprint 下降，SLA 内 QPM 明显提升。","gainVsPrev":{"qpm":42.35328170267012,"out":80.22012166045268,"ttftLatency":0.3472410037697937,"avgLatency":-29.01182339676116,"p99Latency":-57.22127750889101,"p99TtftLatency":-75.04848700142207,"hit":6.952063718155199},"gainVsBase":{"qpm":42.35328170267012,"out":80.22012166045268,"ttftLatency":0.3472410037697937,"avgLatency":-29.01182339676116,"p99Latency":-57.22127750889101,"p99TtftLatency":-75.04848700142207,"hit":6.952063718155199}},{"key":"sglFp8","name":"SGLang FP8 KV","best":{"c":20,"submitted":463,"responses":443,"err":0,"elapsed":360.058633565903,"submitQps":1.28590167499832,"submitQpm":77.1541004998991,"qps":1.23035516635908,"qpm":73.8213099815449,"lat":15.3611403792491,"p99lat":85.1592172050475,"p999lat":99.6566037921907,"ttft":0.90878675592134,"p99ttft":7.46403441905975,"p999ttft":7.73323283243179,"inputTokens":9678633,"hit":0.82589772749933,"outputTokens":116624,"inputTps":26880.7135775248,"out":323.902801177114,"avgInput":21847.9300225734,"avgOutput":263.259593679458,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8.csv","avgTpotMs":55.10705412360199,"p99TpotMsEst":296.2529671305343},"conclusion":"吞吐接近 vLLM FP8，同等负载下延迟路径更有优化空间。","gainVsPrev":{"qpm":-0.8913725737156986,"out":-7.727285470877121,"ttftLatency":16.904610905161853,"avgLatency":19.228440676406066,"p99Latency":21.609618645939243,"p99TtftLatency":26.257990023622824,"hit":-0.18318871611259224},"gainVsBase":{"qpm":41.084383591788274,"out":66.29399838378744,"ttftLatency":17.193152168341186,"avgLatency":-4.204861469365184,"p99Latency":-23.246359008945806,"p99TtftLatency":-29.084272748085983,"hit":6.756139605773992}},{"key":"sglCpuKv","name":"SGLang CPU KV Cache","best":{"c":40,"submitted":557,"responses":517,"err":0,"elapsed":360.089421987534,"submitQps":1.54683799631105,"submitQpm":92.8102797786629,"qps":1.43575447772498,"qpm":86.1452686634986,"lat":24.7687812234262,"p99lat":130.695287647247,"p999lat":195.919978234291,"ttft":1.36120775313165,"p99ttft":13.182184009552,"p999ttft":13.3609743814468,"inputTokens":11245278,"hit":0.83652107133323,"outputTokens":127966,"inputTps":31229.1261929636,"out":355.372838484631,"avgInput":21751.0212765957,"avgOutput":247.516441005803,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","avgTpotMs":94.9533969206684,"p99TpotMsEst":476.69479227524926},"conclusion":"GPU KV 不足时扩容量，把 SLA 内可上线并发推高。","gainVsPrev":{"qpm":16.694310470831052,"out":9.715889209092964,"ttftLatency":-49.782965504557744,"avgLatency":-61.24311484637948,"p99Latency":-53.47168743056567,"p99TtftLatency":-76.60936792963729,"hit":1.2862783708178505},"gainVsBase":{"qpm":64.63744861445963,"out":82.45093902812705,"ttftLatency":-24.030552323105137,"avgLatency":-68.02316445455912,"p99Latency":-89.14826686776213,"p99TtftLatency":-127.9749181969637,"hit":8.129320739043155}},{"key":"sglMoeOpt","name":"SGLang MoE Kernel Opt","best":{"c":40,"submitted":627,"responses":587,"err":0,"elapsed":360.093118190765,"submitQps":1.74121628080611,"submitQpm":104.472976848367,"qps":1.63013390244528,"qpm":97.8080341467165,"lat":21.907775443904,"p99lat":115.073456101417,"p999lat":162.906299865724,"ttft":1.26938410918189,"p99ttft":11.8492863893509,"p999ttft":12.6111420826912,"inputTokens":13053363,"hit":0.84514618952986,"outputTokens":144243,"inputTps":36249.9651911836,"out":400.571387547553,"avgInput":22237.4156729131,"avgOutput":245.729131175469,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":84.33156786686148,"p99TpotMsEst":421.7894666493754},"conclusion":"当前最有效增益：同并发下吞吐和延迟同时改善。","gainVsPrev":{"qpm":13.53848640112214,"out":12.718627922059579,"ttftLatency":6.745747938807045,"avgLatency":11.550854092151585,"p99Latency":11.952865192809469,"p99TtftLatency":10.111356503863577,"hit":1.0310700461954259},"gainVsBase":{"qpm":86.92686720628271,"out":105.65619510341833,"ttftLatency":-15.663763896278283,"avgLatency":-48.61505388739709,"p99Latency":-66.53962951452301,"p99TtftLatency":-104.92356147867734,"hit":9.24420977633802}}],"kpis":[{"label":"SLA 内推荐 QPM","value":"97.8","delta":"+86.9% vs vLLM 基线"},{"label":"相对 vLLM FP8 KV","value":"+31.3%","delta":"QPM 74.5 -> 97.8"},{"label":"推荐上线并发","value":"40","delta":"平均首字 1.27s","warn":true},{"label":"输出吞吐","value":"400.6","delta":"+105.7% vs vLLM 基线"}],"matchedRows":[{"title":"SGLang FP8 KV vs vLLM FP8","leftLabel":"vLLM FP8 @20","rightLabel":"SGL FP8 @20","left":{"c":20,"submitted":463,"responses":444,"err":0,"elapsed":360.017061471939,"submitQps":1.28605016136461,"submitQpm":77.1630096818766,"qps":1.23327488476433,"qpm":73.9964930858601,"lat":15.6089973932988,"p99lat":95.5313875818252,"p999lat":109.754770935059,"ttft":0.90092965504071,"p99ttft":6.96108850240707,"p999ttft":8.54768367815019,"inputTokens":9648538,"hit":0.82315144532778,"outputTokens":119879,"inputTps":26800.2243020142,"out":332.981441240233,"avgInput":21730.9414414414,"avgOutput":269.997747747748,"sourceFile":"Agent-M2.5-助理-4卡-vllm_kvfp8.csv","avgTpotMs":54.677289536455696,"p99TpotMsEst":329.2603741889866},"right":{"c":20,"submitted":463,"responses":443,"err":0,"elapsed":360.058633565903,"submitQps":1.28590167499832,"submitQpm":77.1541004998991,"qps":1.23035516635908,"qpm":73.8213099815449,"lat":15.3611403792491,"p99lat":85.1592172050475,"p999lat":99.6566037921907,"ttft":0.90878675592134,"p99ttft":7.46403441905975,"p999ttft":7.73323283243179,"inputTokens":9678633,"hit":0.82589772749933,"outputTokens":116624,"inputTps":26880.7135775248,"out":323.902801177114,"avgInput":21847.9300225734,"avgOutput":263.259593679458,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8.csv","avgTpotMs":55.10705412360199,"p99TpotMsEst":296.2529671305343},"gains":{"qpm":-0.2367451442758628,"out":-2.726470288945959,"ttftLatency":-0.8721103625204618,"avgLatency":1.5879111758716147,"p99Latency":10.857342952224636,"p99TtftLatency":-7.225104471502797,"hit":0.33363024351569237},"note":"同为 FP8 KV 的引擎路径对比。"},{"title":"CPU KV Cache 容量收益","leftLabel":"SGL FP8 @20","rightLabel":"SGL CPU KV @40","left":{"c":20,"submitted":463,"responses":443,"err":0,"elapsed":360.058633565903,"submitQps":1.28590167499832,"submitQpm":77.1541004998991,"qps":1.23035516635908,"qpm":73.8213099815449,"lat":15.3611403792491,"p99lat":85.1592172050475,"p999lat":99.6566037921907,"ttft":0.90878675592134,"p99ttft":7.46403441905975,"p999ttft":7.73323283243179,"inputTokens":9678633,"hit":0.82589772749933,"outputTokens":116624,"inputTps":26880.7135775248,"out":323.902801177114,"avgInput":21847.9300225734,"avgOutput":263.259593679458,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8.csv","avgTpotMs":55.10705412360199,"p99TpotMsEst":296.2529671305343},"right":{"c":40,"submitted":557,"responses":517,"err":0,"elapsed":360.089421987534,"submitQps":1.54683799631105,"submitQpm":92.8102797786629,"qps":1.43575447772498,"qpm":86.1452686634986,"lat":24.7687812234262,"p99lat":130.695287647247,"p999lat":195.919978234291,"ttft":1.36120775313165,"p99ttft":13.182184009552,"p999ttft":13.3609743814468,"inputTokens":11245278,"hit":0.83652107133323,"outputTokens":127966,"inputTps":31229.1261929636,"out":355.372838484631,"avgInput":21751.0212765957,"avgOutput":247.516441005803,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","avgTpotMs":94.9533969206684,"p99TpotMsEst":476.69479227524926},"gains":{"qpm":16.694310470831052,"out":9.715889209092964,"ttftLatency":-49.782965504557744,"avgLatency":-61.24311484637948,"p99Latency":-53.47168743056567,"p99TtftLatency":-76.60936792963729,"hit":1.2862783708178505},"note":"对比 SGLang FP8 SLA 最佳点和 CPU KV Cache SLA 最佳点。"},{"title":"MoE kernel 调优收益","leftLabel":"SGL CPU KV @40","rightLabel":"SGL MoE Opt @40","left":{"c":40,"submitted":557,"responses":517,"err":0,"elapsed":360.089421987534,"submitQps":1.54683799631105,"submitQpm":92.8102797786629,"qps":1.43575447772498,"qpm":86.1452686634986,"lat":24.7687812234262,"p99lat":130.695287647247,"p999lat":195.919978234291,"ttft":1.36120775313165,"p99ttft":13.182184009552,"p999ttft":13.3609743814468,"inputTokens":11245278,"hit":0.83652107133323,"outputTokens":127966,"inputTps":31229.1261929636,"out":355.372838484631,"avgInput":21751.0212765957,"avgOutput":247.516441005803,"sourceFile":"Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv","avgTpotMs":94.9533969206684,"p99TpotMsEst":476.69479227524926},"right":{"c":40,"submitted":627,"responses":587,"err":0,"elapsed":360.093118190765,"submitQps":1.74121628080611,"submitQpm":104.472976848367,"qps":1.63013390244528,"qpm":97.8080341467165,"lat":21.907775443904,"p99lat":115.073456101417,"p999lat":162.906299865724,"ttft":1.26938410918189,"p99ttft":11.8492863893509,"p999ttft":12.6111420826912,"inputTokens":13053363,"hit":0.84514618952986,"outputTokens":144243,"inputTps":36249.9651911836,"out":400.571387547553,"avgInput":22237.4156729131,"avgOutput":245.729131175469,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":84.33156786686148,"p99TpotMsEst":421.7894666493754},"gains":{"qpm":13.53848640112214,"out":12.718627922059579,"ttftLatency":6.745747938807045,"avgLatency":11.550854092151585,"p99Latency":11.952865192809469,"p99TtftLatency":10.111356503863577,"hit":1.0310700461954259},"note":"同 40 并发，直接观察 kernel 调优收益。"},{"title":"最终方案 vs vLLM 基线","leftLabel":"vLLM Base @15","rightLabel":"SGL MoE Opt @40","left":{"c":15,"submitted":329,"responses":314,"err":0,"elapsed":360.062668561935,"submitQps":0.91372982740478,"submitQpm":54.8237896442865,"qps":0.87207041278146,"qpm":52.3242247668874,"lat":14.7412895738699,"p99lat":69.0967407798767,"p999lat":95.875009161234,"ttft":1.09747778078553,"p99ttft":5.78229575157166,"p999ttft":7.56039323329926,"inputTokens":6539145,"hit":0.77363019171467,"outputTokens":70132,"inputTps":18161.1301891331,"out":194.777204424169,"avgInput":20825.3025477707,"avgOutput":223.350318471338,"sourceFile":"Agent-M2.5-助理-4卡-vllm_baseline.csv","avgTpotMs":61.36178210530929,"p99TpotMsEst":284.7508627988161},"right":{"c":40,"submitted":627,"responses":587,"err":0,"elapsed":360.093118190765,"submitQps":1.74121628080611,"submitQpm":104.472976848367,"qps":1.63013390244528,"qpm":97.8080341467165,"lat":21.907775443904,"p99lat":115.073456101417,"p999lat":162.906299865724,"ttft":1.26938410918189,"p99ttft":11.8492863893509,"p999ttft":12.6111420826912,"inputTokens":13053363,"hit":0.84514618952986,"outputTokens":144243,"inputTps":36249.9651911836,"out":400.571387547553,"avgInput":22237.4156729131,"avgOutput":245.729131175469,"sourceFile":"Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv","avgTpotMs":84.33156786686148,"p99TpotMsEst":421.7894666493754},"gains":{"qpm":86.92686720628271,"out":105.65619510341833,"ttftLatency":-15.663763896278283,"avgLatency":-48.61505388739709,"p99Latency":-66.53962951452301,"p99TtftLatency":-104.92356147867734,"hit":9.24420977633802},"note":"SLA 口径下最佳点对比，衡量可上线容量收益。"}],"tpotRows":[{"threshold":"平均 TPOT <= 60ms","point":"SGLang MoE Kernel Opt @20","qpm":87.8164021130297,"ttft":0.84468174523602,"avgTpotMs":48.667186321458935,"p99TpotMsEst":259.64509329288137,"out":367.509698773406,"note":"偏低延迟口径，适合保守上线或 latency-sensitive 流量。"},{"threshold":"平均 TPOT <= 90ms","point":"SGLang MoE Kernel Opt @40","qpm":97.8080341467165,"ttft":1.26938410918189,"avgTpotMs":84.33156786686148,"p99TpotMsEst":421.7894666493754,"out":400.571387547553,"note":"当前最均衡的 TPOT 门槛，仍能命中最终推荐点。"},{"threshold":"平均 TPOT <= 100ms","point":"SGLang MoE Kernel Opt @40","qpm":97.8080341467165,"ttft":1.26938410918189,"avgTpotMs":84.33156786686148,"p99TpotMsEst":421.7894666493754,"out":400.571387547553,"note":"吞吐优先口径；当前最佳仍是 40 并发而不是更高并发。"},{"threshold":"p99 TPOT 估算 <= 300ms","point":"SGLang MoE Kernel Opt @20","qpm":87.8164021130297,"ttft":0.84468174523602,"avgTpotMs":48.667186321458935,"p99TpotMsEst":259.64509329288137,"out":367.509698773406,"note":"偏保守尾延迟口径；p99 TPOT 为聚合指标估算。"},{"threshold":"p99 TPOT 估算 <= 450ms","point":"SGLang MoE Kernel Opt @40","qpm":97.8080341467165,"ttft":1.26938410918189,"avgTpotMs":84.33156786686148,"p99TpotMsEst":421.7894666493754,"out":400.571387547553,"note":"同时满足平均首字 SLA 的均衡尾延迟口径。"}],"tpotIntro":"当前报告主选点不是按 TPOT，而是按平均首字 SLA 选点。在这个推荐点上，平均 TPOT 为 84.3ms/token，p99 TPOT 聚合估算为 421.8ms/token。","tpotFormula":"计算口径：平均 TPOT = (平均耗时 - 平均首字) / (平均输出 token - 1) * 1000。p99 TPOT 估算 = (p99 耗时 - p99 首字) / (平均输出 token - 1) * 1000；由于 CSV 没有逐请求明细，这不是严格 p99 TPOT，只适合作为尾部趋势参考。","summaryBullets":["推荐上线点是 <strong>SGLang MoE Kernel Opt @ 40 并发<\/strong>：QPM 97.8，平均首字 1.27s，平均 TPOT 84.3ms/token，p99 TPOT 估算 421.8ms/token，输出吞吐 400.6 token/s。","相对 vLLM 基线，SLA 内 QPM 从 52.3 提升到 97.8，累计收益 <strong>+86.9%<\/strong>；相对 vLLM FP8 KV，QPM 收益 <strong>+31.3%<\/strong>。","CPU memory KV Cache 把 SGLang 可上线最佳并发从 20 推到 40；MoE kernel 调优在 40 并发下继续带来 QPM +13.5%、平均耗时收益 +11.6%、p99 耗时收益 +12.0%。","64 并发能看到输出吞吐 417.5 token/s，但平均首字 7.75s 已超过 SLA，应作为压力边界，不建议作为当前上线点。"],"diagnosis":["<strong>vLLM FP8 KV<\/strong>：SLA QPM 从 52.3 到 74.5，收益 +42.4%，说明 KV footprint 是线上基线的重要瓶颈。","<strong>SGLang FP8 KV<\/strong>：SLA QPM 为 73.8，接近 vLLM FP8；后续收益主要来自容量路径和 kernel。","<strong>CPU memory KV Cache<\/strong>：SLA 内最佳并发达到 40，QPM 86.1，但平均耗时和 p99 尾延迟变重。","<strong>MoE kernel 调优<\/strong>：最终 SLA QPM 97.8，KV 命中率 84.5%，是当前最直接的上线收益来源。"],"tags":["上线建议：40 并发","低延迟备选：20 并发 / QPM 87.8","SLA 标准：平均首字 <= 1.5s","60 并发错误点仅作展示"],"servingNote":"当前建议以 MoE kernel 调优后的 SGLang 配置作为主线：FP8 KV、HiCache ratio 2、page_first、mem-fraction-static 0.92、max-running-requests 64；在线流量侧建议从 40 并发限流起步。","slaNote":"SLA 内最佳点定义为：平均首字 <= 1.5s 且 QPM 最高。图表仍展示所有超过 SLA 的点，用于观察压力边界。","dataNote":"错误数按 CSV 原样展示；线程数 60 的错误点来自压测数据问题，不参与 SLA 最佳点排序和阶段收益结论。","footerNote":"数据来源：experiments/kv_cache_press 下各方案压测 CSV。评判标准：平均首字 <= 1.5s；完整曲线保留非 SLA 点，收益表由 build_report.py 离线计算生成。","nextSteps":[{"title":"1. Profile MoE Opt @40/@45","body":"先抓一轮 torch profiler 或 Nsight，确认剩余时间主要卡在 MoE GEMM、attention decode、KV swap，还是调度等待。@40 是上线点，@45 是越过 SLA 的临界区域。"},{"title":"2. 做 chunked prefill sweep","body":"当前 32k 适合吞吐，但首字尾部仍重。建议扫 16k、24k、32k，目标是在 QPM 不明显回退的前提下降低 p99 首字。"},{"title":"3. 继续 MoE shape tuning","body":"围绕 MiniMax-M2.5 当前 E=256、N=384、FP8 W8A8 的 up/down 配置继续调 block shape、num_warps、num_stages，用真实 Agent 请求分布验证。"},{"title":"4. 分离低延迟和高吞吐池","body":"低延迟池可参考 20 并发：QPM 87.8、平均首字 0.84s；吞吐池参考 40 并发：QPM 97.8、平均首字 1.27s。"},{"title":"5. DeepEP / TBO 暂缓","body":"当前 DeepEP low_latency kernel 不支持 MiniMax-M2.5 hidden size，TBO 也缺模型策略注册。修好后值得复测，但不建议作为本轮上线依赖。"},{"title":"6. 观测排队和 KV 命中","body":"上线压测要同时看 request queue、GPU KV free pages、HiCache hit/miss、prefill/decode token/s。首字劣化通常先从排队和 KV 换入暴露。"}]}</script>
+  <script>
+    const DATA = JSON.parse(document.getElementById("data-json").textContent);
+    const REPORT = JSON.parse(document.getElementById("report-json").textContent);
+    const SLA_TTFT = REPORT.slaTtft;
+    const SERIES = REPORT.series;
+
+    function fmt(n, digits = 1) {
+      return Number(n).toLocaleString("zh-CN", {maximumFractionDigits: digits, minimumFractionDigits: digits});
+    }
+
+    function signedPct(value) {
+      const sign = value >= 0 ? "+" : "";
+      return `${sign}${fmt(value, 1)}%`;
+    }
+
+    function clsFor(value) {
+      if (Math.abs(value) < 0.05) return "neutral";
+      return value > 0 ? "gain" : "loss";
+    }
+
+    function renderTextBlocks() {
+      document.getElementById("slaValue").textContent = fmt(REPORT.slaTtft, 1);
+      document.getElementById("reportDate").textContent = REPORT.generatedAt;
+      document.getElementById("servingNote").textContent = REPORT.servingNote;
+      document.getElementById("slaNote").textContent = REPORT.slaNote;
+      document.getElementById("dataNote").textContent = REPORT.dataNote;
+      document.getElementById("tpotIntro").textContent = REPORT.tpotIntro;
+      document.getElementById("tpotFormula").textContent = REPORT.tpotFormula;
+      document.getElementById("footerNote").textContent = REPORT.footerNote;
+      document.getElementById("summaryList").innerHTML = REPORT.summaryBullets.map(item => `<li>${item}</li>`).join("");
+      document.getElementById("diagnosisList").innerHTML = REPORT.diagnosis.map(item => `<li>${item}</li>`).join("");
+      document.getElementById("tagRow").innerHTML = REPORT.tags.map(item => `<span class="tag">${item}</span>`).join("");
+      document.getElementById("nextSteps").innerHTML = REPORT.nextSteps.map(item => `
+        <div class="step-card">
+          <strong>${item.title}</strong>
+          <p>${item.body}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderKpis() {
+      document.getElementById("kpis").innerHTML = REPORT.kpis.map(card => `
+        <article class="kpi">
+          <div class="label">${card.label}</div>
+          <div class="value">${card.value}</div>
+          <div class="delta ${card.warn ? "warn" : ""}">${card.delta}</div>
+        </article>
+      `).join("");
+    }
+
+    function makeSvg(targetId, width = 820, height = 360) {
+      const el = document.getElementById(targetId);
+      el.innerHTML = "";
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      el.appendChild(svg);
+      return {svg, width, height};
+    }
+
+    function add(svg, tag, attrs = {}, text = "") {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+      if (text) node.textContent = text;
+      svg.appendChild(node);
+      return node;
+    }
+
+    function ticks(max, count = 5) {
+      const step = Math.ceil(max / count / 5) * 5 || 1;
+      const out = [];
+      for (let v = 0; v <= max + step * 0.4; v += step) out.push(v);
+      return out;
+    }
+
+    function drawAxes(svg, dims, xTicks, yTicks, xScale, yScale, yLabel, xLabel) {
+      const {left, right, top, bottom, width, height} = dims;
+      add(svg, "line", {x1:left, y1:height-bottom, x2:width-right, y2:height-bottom, stroke:"#cbd5e1"});
+      add(svg, "line", {x1:left, y1:top, x2:left, y2:height-bottom, stroke:"#cbd5e1"});
+      yTicks.forEach(t => {
+        const y = yScale(t);
+        add(svg, "line", {x1:left, y1:y, x2:width-right, y2:y, stroke:"#edf1f6"});
+        add(svg, "text", {x:left-10, y:y+4, fill:"#647084", "font-size":"12", "text-anchor":"end"}, fmt(t, t < 10 ? 1 : 0));
+      });
+      xTicks.forEach(t => {
+        const x = xScale(t);
+        add(svg, "line", {x1:x, y1:height-bottom, x2:x, y2:height-bottom+5, stroke:"#cbd5e1"});
+        add(svg, "text", {x:x, y:height-bottom+22, fill:"#647084", "font-size":"12", "text-anchor":"middle"}, String(t));
+      });
+      add(svg, "text", {x:left, y:20, fill:"#47566c", "font-size":"12", "font-weight":"700"}, yLabel);
+      add(svg, "text", {x:width-right, y:height-8, fill:"#47566c", "font-size":"12", "font-weight":"700", "text-anchor":"end"}, xLabel);
+    }
+
+    function drawStageChart() {
+      const {svg, width, height} = makeSvg("stageChart", 1080, 410);
+      const dims = {left:58, right:28, top:34, bottom:92, width, height};
+      const data = REPORT.stageRows;
+      const maxY = Math.ceil(Math.max(...data.map(d => d.best.qpm)) * 1.12 / 10) * 10;
+      const yScale = y => dims.top + (maxY - y) / maxY * (height - dims.top - dims.bottom);
+      const band = (width - dims.left - dims.right) / data.length;
+      drawAxes(svg, dims, [], ticks(maxY, 5), x => x, yScale, "QPM", "");
+
+      data.forEach((d, i) => {
+        const x = dims.left + i * band + band * 0.18;
+        const w = band * 0.64;
+        const y = yScale(d.best.qpm);
+        const h = height - dims.bottom - y;
+        add(svg, "rect", {x, y, width:w, height:h, rx:5, fill:DATA[d.key].color});
+        add(svg, "text", {x:x+w/2, y:y-10, fill:"#172033", "font-size":"14", "font-weight":"800", "text-anchor":"middle"}, fmt(d.best.qpm, 1));
+        add(svg, "text", {x:x+w/2, y:height-dims.bottom+25, fill:"#26334a", "font-size":"12", "font-weight":"700", "text-anchor":"middle"}, d.name);
+        add(svg, "text", {x:x+w/2, y:height-dims.bottom+43, fill:"#647084", "font-size":"12", "text-anchor":"middle"}, `${d.best.c} 并发 / 首字 ${fmt(d.best.ttft, 2)}s`);
+        const label = i ? signedPct(d.gainVsPrev.qpm) : "base";
+        add(svg, "text", {x:x+w/2, y:y+18, fill:"#ffffff", "font-size":"13", "font-weight":"800", "text-anchor":"middle"}, label);
+      });
+
+      const final = data[data.length - 1].best;
+      const base = data[0].best;
+      add(svg, "path", {
+        d: `M ${dims.left + band * 0.5} ${yScale(base.qpm)} C ${dims.left + band * 1.6} ${yScale(base.qpm - 4)}, ${dims.left + band * 3.2} ${yScale(final.qpm + 8)}, ${dims.left + band * 4.5} ${yScale(final.qpm)}`,
+        fill:"none", stroke:"#1f2937", "stroke-width":"2", "stroke-dasharray":"5 5"
+      });
+      add(svg, "text", {x:width-34, y:yScale(final.qpm)-22, fill:"#172033", "font-size":"14", "font-weight":"800", "text-anchor":"end"}, `累计 ${signedPct(data[data.length - 1].gainVsBase.qpm)} QPM`);
+
+      document.getElementById("stageLegend").innerHTML = data.map(d => `
+        <span><i class="swatch" style="background:${DATA[d.key].color}"></i>${d.name}</span>
+      `).join("");
+    }
+
+    function drawLineChart(targetId, options) {
+      const {svg, width, height} = makeSvg(targetId, 760, 340);
+      const dims = {left:56, right:26, top:34, bottom:54, width, height};
+      const allRows = options.series.flatMap(key => DATA[key].rows);
+      const xMax = Math.max(...allRows.map(r => r.c));
+      const yMaxRaw = Math.max(...allRows.map(r => r[options.y]));
+      const yMax = Math.ceil(yMaxRaw * 1.08 / options.roundTo) * options.roundTo;
+      const xScale = x => dims.left + x / xMax * (width - dims.left - dims.right);
+      const yScale = y => dims.top + (yMax - y) / yMax * (height - dims.top - dims.bottom);
+      drawAxes(svg, dims, [1,10,20,30,40,50,60,64], ticks(yMax, 5), xScale, yScale, options.yLabel, "并发");
+
+      if (options.slaLine) {
+        const y = yScale(options.slaLine.value);
+        add(svg, "line", {x1:dims.left, y1:y, x2:width-dims.right, y2:y, stroke:"#b64735", "stroke-width":"2", "stroke-dasharray":"5 5"});
+        add(svg, "text", {x:width-dims.right, y:y-8, fill:"#b64735", "font-size":"12", "font-weight":"800", "text-anchor":"end"}, options.slaLine.label);
+      }
+
+      options.series.forEach(key => {
+        const rows = DATA[key].rows.slice().sort((a, b) => a.c - b.c);
+        const d = rows.map((r, i) => `${i ? "L" : "M"} ${xScale(r.c)} ${yScale(r[options.y])}`).join(" ");
+        add(svg, "path", {d, fill:"none", stroke:DATA[key].color, "stroke-width":"2.5"});
+        rows.forEach(r => {
+          add(svg, "circle", {
+            cx:xScale(r.c),
+            cy:yScale(r[options.y]),
+            r:r.err ? 5.4 : 4.2,
+            fill:r.err ? "#ffffff" : DATA[key].color,
+            stroke:DATA[key].color,
+            "stroke-width":r.err ? 2.4 : 1.6
+          });
+        });
+      });
+    }
+
+    function drawLegends() {
+      const html = SERIES.map(key => `<span><i class="swatch" style="background:${DATA[key].color}"></i>${DATA[key].label}</span>`).join("");
+      const htmlWithErrors = html + `<span><i class="swatch" style="background:#ffffff;border:2px solid #647084"></i>错误点</span>`;
+      document.getElementById("curveLegend").innerHTML = htmlWithErrors;
+      document.getElementById("ttftLegend").innerHTML = html;
+      document.getElementById("outLegend").innerHTML = htmlWithErrors;
+      document.getElementById("p99Legend").innerHTML = htmlWithErrors;
+    }
+
+    function metricCell(value) {
+      return `<td class="${clsFor(value)}">${signedPct(value)}</td>`;
+    }
+
+    function renderStageTable() {
+      const body = REPORT.stageRows.map((d, i) => `
+        <tr>
+          <td><strong>${d.name}</strong></td>
+          <td>${d.best.c}</td>
+          <td>${fmt(d.best.qpm, 1)}</td>
+          ${i ? metricCell(d.gainVsPrev.qpm) : `<td class="neutral">base</td>`}
+          <td>${fmt(d.best.out, 1)}</td>
+          ${i ? metricCell(d.gainVsPrev.out) : `<td class="neutral">base</td>`}
+          <td>${fmt(d.best.ttft, 2)}s</td>
+          ${i ? metricCell(d.gainVsPrev.ttftLatency) : `<td class="neutral">base</td>`}
+          <td>${fmt(d.best.lat, 1)}s</td>
+          ${i ? metricCell(d.gainVsPrev.avgLatency) : `<td class="neutral">base</td>`}
+          <td>${fmt(d.best.p99lat, 1)}s</td>
+          ${i ? metricCell(d.gainVsPrev.p99Latency) : `<td class="neutral">base</td>`}
+          <td>${fmt(d.best.hit * 100, 1)}%</td>
+          <td>${d.conclusion}</td>
+        </tr>
+      `).join("");
+      document.getElementById("stageTable").innerHTML = `
+        <thead>
+          <tr>
+            <th>方案</th>
+            <th>最佳并发</th>
+            <th>QPM</th>
+            <th>QPM 收益</th>
+            <th>输出 t/s</th>
+            <th>输出收益</th>
+            <th>平均首字</th>
+            <th>首字收益</th>
+            <th>平均耗时</th>
+            <th>平均耗时收益</th>
+            <th>p99 耗时</th>
+            <th>p99 收益</th>
+            <th>KV 命中</th>
+            <th>结论</th>
+          </tr>
+        </thead>
+        <tbody>${body}</tbody>
+      `;
+    }
+
+    function renderTpotTable() {
+      const body = REPORT.tpotRows.map(row => `
+        <tr>
+          <td><strong>${row.threshold}</strong></td>
+          <td>${row.point}</td>
+          <td>${fmt(row.qpm, 1)}</td>
+          <td>${fmt(row.ttft, 2)}s</td>
+          <td>${fmt(row.avgTpotMs, 1)}ms</td>
+          <td>${fmt(row.p99TpotMsEst, 1)}ms</td>
+          <td>${fmt(row.out, 1)}</td>
+          <td>${row.note}</td>
+        </tr>
+      `).join("");
+      document.getElementById("tpotTable").innerHTML = `
+        <thead>
+          <tr>
+            <th>TPOT 门槛</th>
+            <th>推荐点</th>
+            <th>QPM</th>
+            <th>平均首字</th>
+            <th>平均 TPOT</th>
+            <th>p99 TPOT 估算</th>
+            <th>输出 t/s</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>${body}</tbody>
+      `;
+    }
+
+    function renderMatchedTable() {
+      const body = REPORT.matchedRows.map(row => `
+        <tr>
+          <td><strong>${row.title}</strong></td>
+          <td>${row.leftLabel}</td>
+          <td>${row.rightLabel}</td>
+          ${metricCell(row.gains.qpm)}
+          ${metricCell(row.gains.out)}
+          ${metricCell(row.gains.ttftLatency)}
+          ${metricCell(row.gains.avgLatency)}
+          ${metricCell(row.gains.p99Latency)}
+          <td>${row.note}</td>
+        </tr>
+      `).join("");
+      document.getElementById("matchedTable").innerHTML = `
+        <thead>
+          <tr>
+            <th>对比</th>
+            <th>对照组</th>
+            <th>优化组</th>
+            <th>QPM</th>
+            <th>输出 t/s</th>
+            <th>首字收益</th>
+            <th>平均耗时收益</th>
+            <th>p99 收益</th>
+            <th>备注</th>
+          </tr>
+        </thead>
+        <tbody>${body}</tbody>
+      `;
+    }
+
+    renderTextBlocks();
+    renderKpis();
+    drawStageChart();
+    drawLineChart("qpmCurve", {series: SERIES, y:"qpm", yLabel:"QPM", roundTo:10});
+    drawLineChart("ttftCurve", {series: SERIES, y:"ttft", yLabel:"平均首字 / s", roundTo:2, slaLine:{value:SLA_TTFT, label:`SLA ${fmt(SLA_TTFT, 1)}s`}});
+    drawLineChart("outCurve", {series: SERIES, y:"out", yLabel:"输出 token/s", roundTo:50});
+    drawLineChart("p99Curve", {series: SERIES, y:"p99lat", yLabel:"p99 耗时 / s", roundTo:20});
+    drawLegends();
+    renderTpotTable();
+    renderStageTable();
+    renderMatchedTable();
+  </script>
+</body>
+</html>

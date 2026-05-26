@@ -55,7 +55,7 @@ def benchmark_config(
     num_iters: int = 100,
 ) -> float:
     init_dtype = torch.float16 if use_fp8_w8a8 else dtype
-    x = torch.randn(num_tokens, hidden_size, dtype=dtype)
+    x = torch.randn(num_tokens, hidden_size, dtype=init_dtype)
     if use_int8_w8a16 or use_int8_w8a8:
         w1 = torch.randint(
             -127,
