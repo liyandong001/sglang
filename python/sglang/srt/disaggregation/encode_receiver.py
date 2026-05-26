@@ -1210,7 +1210,7 @@ class MMReceiverHTTP(MMReceiverBase):
             if None in response_json_list_unsort:
                 return
 
-            # mooncake backend: send bootstrap info
+            # mooncake backend: send experiments info
 
             embedding_size_list_sort = [None for _ in range(total_num_parts)]
             response_json_list_sort = [None for _ in range(total_num_parts)]

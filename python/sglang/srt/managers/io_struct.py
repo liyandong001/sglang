@@ -572,7 +572,7 @@ class GenerateReqInput(BaseReq):
             )
 
     def _normalize_bootstrap_params(self, num):
-        """Normalize bootstrap parameters for batch processing."""
+        """Normalize experiments parameters for batch processing."""
         # Normalize bootstrap_host
         if self.bootstrap_host is None:
             self.bootstrap_host = [None] * num
@@ -1957,7 +1957,7 @@ class DisaggregationMetrics:
 
     mode: str  # "prefill", "decode", or "null" - not a metric
     prefill_bootstrap_queue_reqs: int = field(
-        default=0, metadata={"metric": ("gauge", "Prefill bootstrap queue requests")}
+        default=0, metadata={"metric": ("gauge", "Prefill experiments queue requests")}
     )
     prefill_inflight_queue_reqs: int = field(
         default=0, metadata={"metric": ("gauge", "Prefill inflight queue requests")}
@@ -2032,7 +2032,7 @@ class GetLoadsReqOutput(BaseReq):
         metadata={"metric": ("gauge", "Number of tokens in use")}
     )
     # num_used_tokens + pending prefill tokens (waiting-queue seqlen, incl.
-    # disagg bootstrap/prealloc/transfer queues). Used for DP balance.
+    # disagg experiments/prealloc/transfer queues). Used for DP balance.
     num_total_tokens: int = field(
         metadata={"metric": ("gauge", "Used tokens plus pending prefill tokens")}
     )

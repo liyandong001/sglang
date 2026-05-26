@@ -156,13 +156,13 @@ class SchedulerPPMixin:
 
         Notes:
         1. Following the same rules as the event_loop_pp.
-        2. Adds extra steps for KV transfer process: bootstrap + release.
+        2. Adds extra steps for KV transfer process: experiments + release.
 
         Prefill Server Schedule:
         ====================================================================
         Stage P
         recv ith req from previous stage
-        recv ith bootstrap req from previous stage
+        recv ith experiments req from previous stage
         recv ith transferred req from previous stage
         recv ith proxy from previous stage
         run ith batch
@@ -173,7 +173,7 @@ class SchedulerPPMixin:
         recv prev (i+1) % mb_size th outputs
         process batch result of prev (i+1)% mb_size th batch (can be run in parallel with the curr batch GPU computation)
         send ith req to next stage
-        send ith bootstrap req to next stage
+        send ith experiments req to next stage
         send ith transferred req to next stage
         send ith proxy to next stage
         send current stage's outputs to next stage (can be stashed and delayed to send later)
@@ -757,7 +757,7 @@ class SchedulerPPMixin:
     def _pp_pd_get_bootstrapped_ids(self: Scheduler):
         # communicate pre-consensus bootstrapp reqs
         if self.pp_group.is_first_rank:
-            # First rank, pop the bootstrap reqs from the bootstrap queue
+            # First rank, pop the experiments reqs from the experiments queue
             good_bootstrapped_rids, bad_bootstrapped_rids = self.get_rids(
                 self.disagg_prefill_bootstrap_queue.queue,
                 True,
@@ -765,7 +765,7 @@ class SchedulerPPMixin:
                 [KVPoll.Failed],
             )
         else:
-            # Other ranks, receive the bootstrap reqs info from the previous rank and ensure the consensus
+            # Other ranks, receive the experiments reqs info from the previous rank and ensure the consensus
             prev_bootstrapped_rids = self._pp_recv_pyobj_from_prev_stage()
             prev_good_bootstrapped_rids, prev_bad_bootstrapped_rids = (
                 prev_bootstrapped_rids

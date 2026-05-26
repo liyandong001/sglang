@@ -654,8 +654,8 @@ def pd_topology():
     rounded_box(d, (80, 415, 300, 545), "Client", "OpenAI API\nstreaming", BLUE, BLUE_D)
     rounded_box(d, (410, 395, 710, 565), "WWKE SMG", "PD routing\nCPU only", PURPLE, PURPLE_D, title_font=F_BODY, body_font=F_SMALL)
     rounded_box(d, (680, 830, 1220, 990), "平台控制器 + Endpoint Store", "发现 P/D endpoint\n写入 Store -> SMG /workers", YELLOW, YELLOW_D, title_font=F_BODY, body_font=F_SMALL)
-    rounded_box(d, (910, 225, 1235, 395), "Taiji H20\nPrefill Task", "SGLang\nHTTP + bootstrap", ORANGE, ORANGE_D, title_font=F_BODY, body_font=F_SMALL)
-    rounded_box(d, (910, 590, 1235, 760), "Taiji H20\nDecode Task", "SGLang\nHTTP + bootstrap", PINK, PINK_D, title_font=F_BODY, body_font=F_SMALL)
+    rounded_box(d, (910, 225, 1235, 395), "Taiji H20\nPrefill Task", "SGLang\nHTTP + experiments", ORANGE, ORANGE_D, title_font=F_BODY, body_font=F_SMALL)
+    rounded_box(d, (910, 590, 1235, 760), "Taiji H20\nDecode Task", "SGLang\nHTTP + experiments", PINK, PINK_D, title_font=F_BODY, body_font=F_SMALL)
     rounded_box(d, (1410, 390, 1660, 565), "KV Transfer", "Mooncake / NIXL\nRDMA", GREEN, GREEN_D, title_font=F_BODY, body_font=F_SMALL)
 
     arrow(d, (300, 480), (430, 480), label="请求")

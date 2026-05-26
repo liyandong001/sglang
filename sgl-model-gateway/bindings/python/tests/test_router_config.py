@@ -229,13 +229,13 @@ class TestRouterConfigValidation:
             service_discovery=True,
             prefill_selector={"app": "prefill"},
             decode_selector={"app": "decode"},
-            bootstrap_port_annotation="sglang.ai/bootstrap-port",
+            bootstrap_port_annotation="sglang.ai/experiments-port",
         )
         assert args.pd_disaggregation is True
         assert args.service_discovery is True
         assert args.prefill_selector == {"app": "prefill"}
         assert args.decode_selector == {"app": "decode"}
-        assert args.bootstrap_port_annotation == "sglang.ai/bootstrap-port"
+        assert args.bootstrap_port_annotation == "sglang.ai/experiments-port"
 
     def test_prometheus_config_validation(self):
         """Test Prometheus configuration validation."""

@@ -539,7 +539,7 @@ def setup_state_kv_args(
 ) -> None:
     """Populate ``kv_args`` state-buffer fields from the given pool.
 
-    Shared by prefill and decode bootstrap paths so the state_type dispatch
+    Shared by prefill and decode experiments paths so the state_type dispatch
     lives in one place.
     """
     from sglang.srt.mem_cache.base_swa_memory_pool import BaseSWAKVPool

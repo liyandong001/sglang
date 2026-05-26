@@ -135,7 +135,7 @@ do
         export HCCL_SOCKET_IFNAME=lo
         export GLOO_SOCKET_IFNAME=lo
         python -m sglang.launch_server --model-path ${MODEL_PATH}  --disaggregation-mode prefill --host ${P_IP[$i]} \
-        --port 8000 --disaggregation-bootstrap-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
+        --port 8000 --disaggregation-experiments-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
         --tp-size 16 --mem-fraction-static 0.778 --attention-backend ascend --device npu --quantization modelslim \
         --disaggregation-transfer-backend ascend --max-running-requests 16 --disable-radix-cache \
         --chunked-prefill-size -1 --max-prefill-tokens 60000 --moe-a2a-backend ascend_fuseep --deepep-mode normal \
@@ -255,7 +255,7 @@ do
         export GLOO_SOCKET_IFNAME=lo
 
         python -m sglang.launch_server --model-path ${MODEL_PATH}  --disaggregation-mode prefill --host ${P_IP[$i]} \
-        --port 8000 --disaggregation-bootstrap-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
+        --port 8000 --disaggregation-experiments-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
         --tp-size 16 --mem-fraction-static 0.8 --attention-backend ascend --device npu --quantization modelslim \
         --disaggregation-transfer-backend ascend --max-running-requests 20 --context-length 8192 --disable-radix-cache \
         --chunked-prefill-size -1 --max-prefill-tokens 28680 --moe-a2a-backend deepep --deepep-mode normal \
@@ -381,7 +381,7 @@ do
         export HCCL_SOCKET_IFNAME=lo
         export GLOO_SOCKET_IFNAME=lo
         python -m sglang.launch_server --model-path ${MODEL_PATH}  --disaggregation-mode prefill --host ${P_IP[$i]} \
-        --port 8000 --disaggregation-bootstrap-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
+        --port 8000 --disaggregation-experiments-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
         --tp-size 16 --mem-fraction-static 0.81 --attention-backend ascend --device npu --quantization modelslim \
         --disaggregation-transfer-backend ascend --max-running-requests 4 --disable-radix-cache \
         --chunked-prefill-size -1 --max-prefill-tokens 28680 --moe-a2a-backend deepep --deepep-mode normal \
@@ -507,7 +507,7 @@ do
         export GLOO_SOCKET_IFNAME=lo
 
         python -m sglang.launch_server --model-path ${MODEL_PATH}  --disaggregation-mode prefill --host ${P_IP[$i]} \
-        --port 8000 --disaggregation-bootstrap-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
+        --port 8000 --disaggregation-experiments-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
         --tp-size 16 --mem-fraction-static 0.81 --attention-backend ascend --device npu --quantization modelslim \
         --disaggregation-transfer-backend ascend --max-running-requests 4 --context-length 8192 --disable-radix-cache \
         --chunked-prefill-size -1 --max-prefill-tokens 28680 --moe-a2a-backend deepep --deepep-mode normal \
@@ -787,7 +787,7 @@ do
         export HCCL_SOCKET_IFNAME=lo
         export GLOO_SOCKET_IFNAME=lo
         python -m sglang.launch_server --model-path ${MODEL_PATH}  --disaggregation-mode prefill --host ${P_IP[$i]} \
-        --port 8000 --disaggregation-bootstrap-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
+        --port 8000 --disaggregation-experiments-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
         --tp-size 16 --mem-fraction-static 0.7 --attention-backend ascend --device npu --quantization modelslim \
         --disaggregation-transfer-backend ascend --max-running-requests 32 --context-length 8192  --disable-radix-cache \
         --chunked-prefill-size -1 --max-prefill-tokens 10240 --moe-a2a-backend deepep --deepep-mode normal \
@@ -987,7 +987,7 @@ do
         export HCCL_SOCKET_IFNAME=lo
         export GLOO_SOCKET_IFNAME=lo
         python -m sglang.launch_server --model-path ${MODEL_PATH}  --disaggregation-mode prefill --host ${P_IP[$i]} \
-        --port 8000 --disaggregation-bootstrap-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
+        --port 8000 --disaggregation-experiments-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
         --tp-size 16 --mem-fraction-static 0.62 --attention-backend ascend --device npu --quantization modelslim \
         --disaggregation-transfer-backend ascend --max-running-requests 32 --context-length 8192  --disable-radix-cache \
         --chunked-prefill-size -1 --max-prefill-tokens 20480 --moe-a2a-backend deepep --deepep-mode normal \
@@ -1120,7 +1120,7 @@ do
         --disaggregation-mode prefill \
         --disable-cuda-graph \
         --nnodes 2 --node-rank $i \
-        --disaggregation-bootstrap-port 8995 \
+        --disaggregation-experiments-port 8995 \
         --moe-dense-tp-size 1 \
 	    --enable-nsa-prefill-context-parallel \
         --nsa-prefill-cp-mode in-seq-split \
@@ -1270,7 +1270,7 @@ do
 
         # P节点
         python -m sglang.launch_server --model-path ${MODEL_PATH} --disaggregation-mode prefill \
-        --host ${P_IP[$i]} --port 8000 --disaggregation-bootstrap-port 8995 --trust-remote-code \
+        --host ${P_IP[$i]} --port 8000 --disaggregation-experiments-port 8995 --trust-remote-code \
         --nnodes 1 --node-rank $i --tp-size 16 --dp-size 16 --mem-fraction-static 0.6 \
         --disable-radix-cache \
         --attention-backend ascend --device npu --quantization modelslim --disaggregation-transfer-backend ascend \
@@ -2205,7 +2205,7 @@ do
         export DEEP_NORMAL_MODE_USE_INT8_QUANT=1
 
         python -m sglang.launch_server --model-path ${MODEL_PATH} --disaggregation-mode prefill \
-        --host ${P_IP[$i]} --port 8000 --disaggregation-bootstrap-port 8995 --trust-remote-code \
+        --host ${P_IP[$i]} --port 8000 --disaggregation-experiments-port 8995 --trust-remote-code \
         --nnodes 1 --node-rank $i --tp-size 16 --dp-size 2 --mem-fraction-static 0.7 \
         --disable-radix-cache \
 	    --attention-backend ascend --device npu --quantization modelslim --disaggregation-transfer-backend ascend \

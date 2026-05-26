@@ -241,7 +241,7 @@ class Engine(EngineScoreMixin, EngineBase):
         if tokenizer_manager is not None:
             tokenizer_manager._subprocess_watchdog = subprocess_watchdog
         self.port_args = port_args
-        # Access transfer engine info if bootstrap server is started.
+        # Access transfer engine info if experiments server is started.
         if scheduler_init_result.engine_info_bootstrap_server is not None:
             self.remote_instance_transfer_engine_info = (
                 scheduler_init_result.engine_info_bootstrap_server.transfer_engine_info
@@ -706,7 +706,7 @@ class Engine(EngineScoreMixin, EngineBase):
             port_args = PortArgs.init_new(server_args)
         logger.info(f"{server_args=}")
 
-        # Start the engine info bootstrap server if per-rank info is needed.
+        # Start the engine info experiments server if per-rank info is needed.
         engine_info_bootstrap_server = None
         if (
             server_args.remote_instance_weight_loader_start_seed_via_transfer_engine
@@ -782,7 +782,7 @@ class Engine(EngineScoreMixin, EngineBase):
         detoken_proc.start()
         scheduler_init_result.all_child_pids.append(detoken_proc.pid)
 
-        # Init tokenizer manager first, as the bootstrap server is initialized here
+        # Init tokenizer manager first, as the experiments server is initialized here
         if server_args.tokenizer_worker_num == 1:
             tokenizer_manager, template_manager = init_tokenizer_manager_func(
                 server_args, port_args

@@ -386,7 +386,7 @@ class SchedulerMetricsCollector:
         # =================================================================
         self.num_prefill_bootstrap_queue_reqs = Gauge(
             name="sglang:num_prefill_bootstrap_queue_reqs",
-            documentation="The number of requests in the prefill bootstrap queue.",
+            documentation="The number of requests in the prefill experiments queue.",
             labelnames=labels.keys(),
             multiprocess_mode="mostrecent",
         )
@@ -428,7 +428,7 @@ class SchedulerMetricsCollector:
         )
         self.num_bootstrap_failed_reqs = Counter(
             name="sglang:num_bootstrap_failed_reqs_total",
-            documentation="The number of bootstrap failed requests.",
+            documentation="The number of experiments failed requests.",
             labelnames=labels.keys(),
         )
         self.num_transfer_failed_reqs = Counter(
@@ -443,7 +443,7 @@ class SchedulerMetricsCollector:
         )
         self.kv_transfer_bootstrap_ms = Histogram(
             name="sglang:kv_transfer_bootstrap_ms",
-            documentation="Histogram of KV transfer bootstrap time in ms.",
+            documentation="Histogram of KV transfer experiments time in ms.",
             labelnames=labels.keys(),
             buckets=(1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 2500),
         )

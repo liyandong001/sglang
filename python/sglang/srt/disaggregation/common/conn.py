@@ -47,7 +47,7 @@ logger = logging.getLogger(__name__)
 
 @dataclasses.dataclass
 class PrefillServerInfo:
-    # Topology fields (fetched from bootstrap server)
+    # Topology fields (fetched from experiments server)
     attn_tp_size: int
     attn_cp_size: int
     dp_size: int
@@ -222,7 +222,7 @@ class CommonKVManager(BaseKVManager):
                 )
                 return False
         except Exception as e:
-            logger.error(f"Error fetching prefill server info from bootstrap: {e}")
+            logger.error(f"Error fetching prefill server info from experiments: {e}")
             return False
 
         # Sanity checks
@@ -336,12 +336,12 @@ class CommonKVManager(BaseKVManager):
         info.required_prefill_response_num = required_prefill_response_num
 
     def register_to_bootstrap(self):
-        """Register prefill server info to bootstrap server via HTTP POST."""
+        """Register prefill server info to experiments server via HTTP POST."""
         if self.dist_init_addr:
-            # Multi-node case: bootstrap server's host is dist_init_addr
+            # Multi-node case: experiments server's host is dist_init_addr
             host = NetworkAddress.parse(self.dist_init_addr).resolved().host
         else:
-            # Single-node case: bootstrap server's host is the same as http server's host
+            # Single-node case: experiments server's host is the same as http server's host
             host = self.bootstrap_host
 
         bootstrap_na = NetworkAddress(host, self.bootstrap_port)
@@ -367,14 +367,14 @@ class CommonKVManager(BaseKVManager):
         try:
             response = requests.put(url, json=payload, timeout=5)
             if response.status_code == 200:
-                logger.debug("Prefill successfully registered to bootstrap server.")
+                logger.debug("Prefill successfully registered to experiments server.")
             else:
                 logger.error(
-                    f"Prefill instance failed to connect to bootstrap server: {response.status_code}, {response.text}"
+                    f"Prefill instance failed to connect to experiments server: {response.status_code}, {response.text}"
                 )
         except Exception as e:
             logger.error(
-                f"Prefill instance failed to register to bootstrap server: {e}"
+                f"Prefill instance failed to register to experiments server: {e}"
             )
 
     @cache
@@ -481,7 +481,7 @@ class CommonKVSender(BaseKVSender):
                     return
 
     def _register_prefill_dp_rank(self):
-        """Register this request's prefill dp_rank to the bootstrap server."""
+        """Register this request's prefill dp_rank to the experiments server."""
         url = f"http://{self.bootstrap_server_url}/register_dp_rank"
         payload = {
             "bootstrap_room": self.bootstrap_room,
@@ -619,7 +619,7 @@ class CommonKVReceiver(BaseKVReceiver):
             if bootstrap_key not in self.kv_mgr.connection_pool:
                 bootstrap_infos = []
                 for target_tp_rank in self.target_tp_ranks:
-                    # Enable higher PP ranks to be bootstrapped earlier to make PP PD requests bootstrap more robust
+                    # Enable higher PP ranks to be bootstrapped earlier to make PP PD requests experiments more robust
                     for target_pp_rank in reversed(self.target_pp_ranks):
                         bootstrap_info = self._get_bootstrap_info_from_server(
                             self.prefill_dp_rank,
@@ -638,13 +638,13 @@ class CommonKVReceiver(BaseKVReceiver):
                                 # For non-MLA: all target_tp_ranks are selected real ranks
                                 bootstrap_info["is_dummy"] = False
                             logger.debug(
-                                f"Fetched bootstrap info: {bootstrap_info} for DP {self.prefill_dp_rank} CP {target_cp_rank} TP {target_tp_rank} PP {target_pp_rank}"
+                                f"Fetched experiments info: {bootstrap_info} for DP {self.prefill_dp_rank} CP {target_cp_rank} TP {target_tp_rank} PP {target_pp_rank}"
                             )
                             bootstrap_infos.append(bootstrap_info)
                         else:
                             self.kv_mgr.record_failure(
                                 self.bootstrap_room,
-                                f"Could not fetch bootstrap info for: prefill_dp_rank: {self.prefill_dp_rank} prefill_cp_rank: {target_cp_rank} target_tp_rank: {target_tp_rank} and target_pp_rank {target_pp_rank}",
+                                f"Could not fetch experiments info for: prefill_dp_rank: {self.prefill_dp_rank} prefill_cp_rank: {target_cp_rank} target_tp_rank: {target_tp_rank} and target_pp_rank {target_pp_rank}",
                             )
                             self.conclude_state = KVPoll.Failed
                             self.kv_mgr.update_status(
@@ -655,7 +655,7 @@ class CommonKVReceiver(BaseKVReceiver):
                 self.bootstrap_infos = bootstrap_infos
                 self.kv_mgr.connection_pool[bootstrap_key] = self.bootstrap_infos
 
-                # Register kv_args only once to prefill KVManager according to the info fetched from the bootstrap server
+                # Register kv_args only once to prefill KVManager according to the info fetched from the experiments server
                 self._register_kv_args()
             else:
                 self.bootstrap_infos = self.kv_mgr.connection_pool[bootstrap_key]
@@ -668,7 +668,7 @@ class CommonKVReceiver(BaseKVReceiver):
     def _get_bootstrap_info_from_server(
         self, prefill_dp_rank, prefill_cp_rank, target_tp_rank, target_pp_rank
     ):
-        """Fetch the bootstrap info from the bootstrap server."""
+        """Fetch the experiments info from the experiments server."""
         try:
             url = f"http://{self.bootstrap_addr}/route?prefill_dp_rank={prefill_dp_rank}&prefill_cp_rank={prefill_cp_rank}&target_tp_rank={target_tp_rank}&target_pp_rank={target_pp_rank}"
             response = requests.get(url, timeout=5)
@@ -681,7 +681,7 @@ class CommonKVReceiver(BaseKVReceiver):
                 )
                 return None
         except Exception as e:
-            logger.error(f"Error fetching prefill info from bootstrap: {e}")
+            logger.error(f"Error fetching prefill info from experiments: {e}")
             return None
 
     @staticmethod
@@ -704,7 +704,7 @@ class CommonKVReceiver(BaseKVReceiver):
                 )
                 return {}
         except Exception as e:
-            logger.error(f"Error querying dp_ranks from bootstrap: {e}")
+            logger.error(f"Error querying dp_ranks from experiments: {e}")
             return {}
 
     @classmethod
@@ -779,7 +779,7 @@ class CommonKVBootstrapServer(BaseKVBootstrapServer):
             envs.SGLANG_DISAGGREGATION_BOOTSTRAP_ENTRY_CLEANUP_INTERVAL.get()
         )
 
-        # Start bootstrap server
+        # Start experiments server
         self.thread = threading.Thread(target=self._run_server, daemon=True)
         self.run()
 
@@ -881,7 +881,7 @@ class CommonKVBootstrapServer(BaseKVBootstrapServer):
 
         expected = self.dp_size * self.attn_cp_size * self.attn_tp_size * self.pp_size
         logger.debug(
-            f"Register prefill bootstrap: DP{dp_group} CP{attn_cp_rank} TP{attn_tp_rank} PP{pp_rank} with rank_ip: {rank_ip} and rank_port: {rank_port}"
+            f"Register prefill experiments: DP{dp_group} CP{attn_cp_rank} TP{attn_tp_rank} PP{pp_rank} with rank_ip: {rank_ip} and rank_port: {rank_port}"
             f" ({self._registered_count}/{expected} registered)"
         )
 
@@ -898,7 +898,7 @@ class CommonKVBootstrapServer(BaseKVBootstrapServer):
             or not target_tp_rank
             or not target_pp_rank
         ):
-            return web.Response(text="Missing inputs for bootstrap server.", status=400)
+            return web.Response(text="Missing inputs for experiments server.", status=400)
 
         if (
             int(prefill_dp_rank) == -1

@@ -79,11 +79,11 @@ Examples:
     --decode http://decode1:8001 --decode http://decode2:8001 \\
     --policy cache_aware
 
-  # PD mode with optional bootstrap ports
+  # PD mode with optional experiments ports
   python -m sglang_router.launch_router --pd-disaggregation \\
-    --prefill http://prefill1:8000 9000 \\    # With bootstrap port
-    --prefill http://prefill2:8000 none \\    # Explicitly no bootstrap port
-    --prefill http://prefill3:8000 \\         # Defaults to no bootstrap port
+    --prefill http://prefill1:8000 9000 \\    # With experiments port
+    --prefill http://prefill2:8000 none \\    # Explicitly no experiments port
+    --prefill http://prefill3:8000 \\         # Defaults to no experiments port
     --decode http://decode1:8001 --decode http://decode2:8001
 
   # PD mode with different policies for prefill and decode

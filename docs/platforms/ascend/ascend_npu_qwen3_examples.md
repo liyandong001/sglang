@@ -124,7 +124,7 @@ python3 -m sglang.launch_server \
    --model-path ${MODEL_PATH} \
    --disaggregation-mode prefill \
    --disaggregation-transfer-backend ascend \
-   --disaggregation-bootstrap-port 8995 \
+   --disaggregation-experiments-port 8995 \
    --attention-backend ascend \
    --disable-radix-cache \
    --quantization modelslim \
@@ -205,7 +205,7 @@ python3 -m sglang.launch_server \
   --trust-remote-code \
   --disaggregation-mode prefill \
   --disaggregation-transfer-backend ascend \
-  --disaggregation-bootstrap-port 8995 \
+  --disaggregation-experiments-port 8995 \
   --quantization modelslim \
   --attention-backend ascend \
   --skip-server-warmup \

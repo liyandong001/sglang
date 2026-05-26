@@ -726,7 +726,7 @@ ENTRYPOINT ["/usr/local/bin/start.sh"]
 构建:
 
 ```bash
-cd /Users/liyandong/workspace/sglang/bootstrap/monitoring
+cd /Users/liyandong/workspace/sglang/experiments/monitoring
 docker build -f Dockerfile -t mirrors.tencent.com/yardenli/prometheus:test2 .
 ```
 

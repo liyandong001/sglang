@@ -6539,7 +6539,7 @@ class ServerArgs:
             help="The backend for disaggregation transfer. Default is mooncake.",
         )
         parser.add_argument(
-            "--disaggregation-bootstrap-port",
+            "--disaggregation-experiments-port",
             type=int,
             default=ServerArgs.disaggregation_bootstrap_port,
             help="Bootstrap server port on the prefill server. Default is 8998.",
@@ -6665,10 +6665,10 @@ class ServerArgs:
             help="Start seed server via transfer engine backend for remote instance weight loader.",
         )
         parser.add_argument(
-            "--engine-info-bootstrap-port",
+            "--engine-info-experiments-port",
             type=int,
             default=ServerArgs.engine_info_bootstrap_port,
-            help="Port for the engine info bootstrap server. Default is 6789. "
+            help="Port for the engine info experiments server. Default is 6789. "
             "Must be set explicitly when running multiple instances on the same node.",
         )
         parser.add_argument(

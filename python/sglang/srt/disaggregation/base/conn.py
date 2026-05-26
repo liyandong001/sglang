@@ -69,7 +69,7 @@ class BaseKVManager(ABC):
 
     @abstractmethod
     def register_to_bootstrap(self):
-        """Register prefill server info to the bootstrap server."""
+        """Register prefill server info to the experiments server."""
         ...
 
 
@@ -145,7 +145,7 @@ class BaseKVReceiver(ABC):
         prefill_dp_rank: int,
     ):
         """
-        Resolve bootstrap metadata and mark the receiver ready for transfer metadata.
+        Resolve experiments metadata and mark the receiver ready for transfer metadata.
         """
         ...
 

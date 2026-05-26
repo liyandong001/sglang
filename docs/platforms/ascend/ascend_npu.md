@@ -198,7 +198,7 @@ python3 -m sglang.launch_server \
     --model-path meta-llama/Llama-3.1-8B-Instruct \
     --disaggregation-mode prefill \
     --disaggregation-transfer-backend ascend \
-    --disaggregation-bootstrap-port 8995 \
+    --disaggregation-experiments-port 8995 \
     --attention-backend ascend \
     --device npu \
     --base-gpu-id 0 \

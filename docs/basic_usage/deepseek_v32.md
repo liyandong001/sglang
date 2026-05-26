@@ -163,7 +163,7 @@ python -m sglang.launch_server \
         --enable-dp-attention \
         --dist-init-addr ${HOST}:${DIST_PORT} \
         --trust-remote-code \
-        --disaggregation-bootstrap-port 8998 \
+        --disaggregation-experiments-port 8998 \
         --mem-fraction-static 0.9 \
 ```
 

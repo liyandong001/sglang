@@ -53,7 +53,7 @@ GUARD = "NixlMsgGuard".encode("ascii")
 
 @dataclasses.dataclass
 class TransferInfo:
-    """Contains indices for a transfer, sent by KVReceiver. Received by prefill bootstrap thread."""
+    """Contains indices for a transfer, sent by KVReceiver. Received by prefill experiments thread."""
 
     room: int
     endpoint: str
@@ -110,7 +110,7 @@ class TransferKVChunk:
 
 @dataclasses.dataclass
 class KVArgsRegisterInfo:
-    """Contains base pointers and other info which only needs to be sent once by KVReceiver. Received by prefill bootstrap thread."""
+    """Contains base pointers and other info which only needs to be sent once by KVReceiver. Received by prefill experiments thread."""
 
     room: str
     endpoint: str
@@ -1173,7 +1173,7 @@ class NixlKVManager(CommonKVManager):
         notif_map = self.agent.get_new_notifs()
         for peer_name, messages in notif_map.items():
             # We could also check that self.bootstrap_info['agent_name'] matches
-            # the message sender. But the bootstrap room alone should be
+            # the message sender. But the experiments room alone should be
             # sufficient to map the status.
             for msg in messages:
                 components = msg.decode("ascii").split("_", 4)
@@ -1388,12 +1388,12 @@ class NixlKVReceiver(CommonKVReceiver):
 
         for bootstrap_info in self.bootstrap_infos:
             logger.debug(
-                f"Fetched bootstrap info: {bootstrap_info} for engine rank: {self.kv_mgr.kv_args.engine_rank}"
+                f"Fetched experiments info: {bootstrap_info} for engine rank: {self.kv_mgr.kv_args.engine_rank}"
             )
             sock, lock = self._connect_to_bootstrap_server(bootstrap_info)
             is_dummy = bootstrap_info["is_dummy"]
             logger.debug(
-                f"Sending to prefill server with bootstrap room {self.bootstrap_room} {is_dummy=}"
+                f"Sending to prefill server with experiments room {self.bootstrap_room} {is_dummy=}"
             )
             with lock:
                 sock.send_multipart(

@@ -63,7 +63,7 @@ class RouterArgs:
     # PD service discovery configuration
     prefill_selector: Dict[str, str] = dataclasses.field(default_factory=dict)
     decode_selector: Dict[str, str] = dataclasses.field(default_factory=dict)
-    bootstrap_port_annotation: str = "sglang.ai/bootstrap-port"
+    bootstrap_port_annotation: str = "sglang.ai/experiments-port"
     # Prometheus configuration
     prometheus_port: Optional[int] = None
     prometheus_host: Optional[str] = None
@@ -385,7 +385,7 @@ class RouterArgs:
             f"--{prefix}prefill",
             nargs="+",
             action="append",
-            help="Prefill server URL and optional bootstrap port. Can be specified multiple times. "
+            help="Prefill server URL and optional experiments port. Can be specified multiple times. "
             "Format: --prefill URL [BOOTSTRAP_PORT]. "
             "BOOTSTRAP_PORT can be a port number, 'none', or omitted (defaults to none).",
         )
@@ -961,7 +961,7 @@ class RouterArgs:
         )
 
         # Mooncake-specific annotation
-        args_dict["bootstrap_port_annotation"] = "sglang.ai/bootstrap-port"
+        args_dict["bootstrap_port_annotation"] = "sglang.ai/experiments-port"
 
         # Parse control plane API keys
         args_dict["control_plane_api_keys"] = cls._parse_control_plane_api_keys(
@@ -1017,9 +1017,9 @@ class RouterArgs:
 
         Format: --prefill URL [BOOTSTRAP_PORT]
         Example:
-            --prefill http://prefill1:8080 9000  # With bootstrap port
-            --prefill http://prefill2:8080 none  # Explicitly no bootstrap port
-            --prefill http://prefill3:8080       # Defaults to no bootstrap port
+            --prefill http://prefill1:8080 9000  # With experiments port
+            --prefill http://prefill2:8080 none  # Explicitly no experiments port
+            --prefill http://prefill3:8080       # Defaults to no experiments port
         """
         if not prefill_list:
             return []
@@ -1029,7 +1029,7 @@ class RouterArgs:
 
             url = prefill_args[0]
 
-            # Handle optional bootstrap port
+            # Handle optional experiments port
             if len(prefill_args) >= 2:
                 bootstrap_port_str = prefill_args[1]
                 # Handle 'none' as None
@@ -1040,10 +1040,10 @@ class RouterArgs:
                         bootstrap_port = int(bootstrap_port_str)
                     except ValueError:
                         raise ValueError(
-                            f"Invalid bootstrap port: {bootstrap_port_str}. Must be a number or 'none'"
+                            f"Invalid experiments port: {bootstrap_port_str}. Must be a number or 'none'"
                         )
             else:
-                # No bootstrap port specified, default to None
+                # No experiments port specified, default to None
                 bootstrap_port = None
 
             prefill_urls.append((url, bootstrap_port))

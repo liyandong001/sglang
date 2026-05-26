@@ -44,7 +44,7 @@ suite_amd = {
     # by test/run_suite.py using the registry system.
 }
 
-# Keep the Arm64 bootstrap suite limited to hosted-runner-safe unit kernels.
+# Keep the Arm64 experiments suite limited to hosted-runner-safe unit kernels.
 # `test_extend.py`, `test_mamba.py`, and `test_mla.py` still hit the
 # x86-specific BF16 BRGEMM/VNNI path on Arm and need dedicated fallbacks.
 suite_arm64 = {

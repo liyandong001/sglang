@@ -184,8 +184,8 @@ class Router:
         request_id_headers: List of HTTP headers to check for request IDs. If not specified,
             uses common defaults: ['x-request-id', 'x-correlation-id', 'x-trace-id', 'request-id'].
             Example: ['x-my-request-id', 'x-custom-trace-id']. Default: None
-        bootstrap_port_annotation: Kubernetes annotation name for bootstrap port (PD mode).
-            Default: 'sglang.ai/bootstrap-port'
+        bootstrap_port_annotation: Kubernetes annotation name for experiments port (PD mode).
+            Default: 'sglang.ai/experiments-port'
         request_timeout_secs: Request timeout in seconds. Default: 600
         max_concurrent_requests: Maximum number of concurrent requests allowed for rate limiting. Default: 256
         queue_size: Queue size for pending requests when max concurrent limit reached (0 = no queue, return 429 immediately). Default: 100
