@@ -357,7 +357,7 @@ async def get_model_info():
 async def handle_generate_request(request_data: dict):
     prefill_server, bootstrap_port, decode_server = lb.select_pair()
 
-    # Parse and transform prefill_server for bootstrap data
+    # Parse and transform prefill_server for experiments data
     parsed_url = urllib.parse.urlparse(prefill_server)
     hostname = maybe_wrap_ipv6_address(parsed_url.hostname)
     modified_request = request_data.copy()
@@ -395,7 +395,7 @@ async def handle_generate_request(request_data: dict):
 async def _forward_to_backend(request_data: dict, endpoint_name: str):
     prefill_server, bootstrap_port, decode_server = lb.select_pair()
 
-    # Parse and transform prefill_server for bootstrap data
+    # Parse and transform prefill_server for experiments data
     parsed_url = urllib.parse.urlparse(prefill_server)
     hostname = maybe_wrap_ipv6_address(parsed_url.hostname)
     modified_request = request_data.copy()

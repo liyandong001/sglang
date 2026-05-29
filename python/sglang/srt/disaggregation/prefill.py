@@ -3,9 +3,9 @@ Life cycle of a request in the prefill server
 
 1. Bootstrap Queue
     a. Initialize a sender for each request
-    b. Use the queue to store requests whose bootstrap (handshake and preallocation) has not finished
-    c. Poll senders to check bootstrap state
-    d. Once bootstrap is complete, move request to Waiting Queue
+    b. Use the queue to store requests whose experiments (handshake and preallocation) has not finished
+    c. Poll senders to check experiments state
+    d. Once experiments is complete, move request to Waiting Queue
 
 2. Waiting Queue
     a. Use PrefillAdder to pop requests
@@ -299,7 +299,7 @@ class PrefillBootstrapQueue:
             if poll == KVPoll.Bootstrapping:
                 continue
             elif poll == KVPoll.Failed:
-                error_message = f"Prefill bootstrap failed for request rank={self.tp_rank} {req.rid=} {req.bootstrap_room=}"
+                error_message = f"Prefill experiments failed for request rank={self.tp_rank} {req.rid=} {req.bootstrap_room=}"
                 try:
                     req.disagg_kv_sender.failure_exception()
                 except Exception as e:

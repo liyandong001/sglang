@@ -82,7 +82,7 @@ class DecodeStagingHandler:
         self._wm_subscribers: dict = {}
 
     def register_wm_subscriber(self, receiver, session_id: str) -> None:
-        """Register a prefill's bootstrap connection for watermark broadcasts."""
+        """Register a prefill's experiments connection for watermark broadcasts."""
         if receiver is None or not getattr(receiver, "bootstrap_infos", None):
             return
         key = tuple(str(bi) for bi in receiver.bootstrap_infos)

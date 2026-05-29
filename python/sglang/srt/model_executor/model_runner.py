@@ -673,7 +673,7 @@ class ModelRunner(ModelRunnerKVCacheMixin):
             and self.remote_instance_transfer_engine is not None
             and self.remote_instance_transfer_engine_weight_info is None
         ):
-            # Register memory and upstream the transfer engine info to the bootstrap server
+            # Register memory and upstream the transfer engine info to the experiments server
             self.remote_instance_transfer_engine_weight_info = register_memory_region(
                 self.model, self.remote_instance_transfer_engine
             )
@@ -937,13 +937,13 @@ class ModelRunner(ModelRunnerKVCacheMixin):
     def _register_to_engine_info_bootstrap(self):
         """Register transfer engine info with the EngineInfoBootstrapServer via HTTP PUT.
 
-        The bootstrap server runs on node_rank==0. For multi-node setups, the
+        The experiments server runs on node_rank==0. For multi-node setups, the
         host is derived from dist_init_addr. For single-node, use 127.0.0.1.
         """
         import requests as http_requests
 
         if self.server_args.dist_init_addr:
-            # Multi-node: bootstrap server is on the head node (node_rank==0).
+            # Multi-node: experiments server is on the head node (node_rank==0).
             # Derive host from dist_init_addr (shared across all nodes).
             bootstrap_host = (
                 NetworkAddress.parse(self.server_args.dist_init_addr).resolved().host
@@ -968,7 +968,7 @@ class ModelRunner(ModelRunnerKVCacheMixin):
             if resp.status_code == 200:
                 logger.info(
                     f"Registered transfer engine info for tp_rank={self.tp_rank} "
-                    f"with bootstrap server at {bootstrap_na}"
+                    f"with experiments server at {bootstrap_na}"
                 )
             else:
                 logger.error(

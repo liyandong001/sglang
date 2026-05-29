@@ -39,7 +39,7 @@ for i in {0..3}; do
     --host "$HOST" \
     --port "$PORT" \
     --disaggregation-ib-device "$DEVICE" \
-    --disaggregation-bootstrap-port "$BOOTSTRAP_PORT" &
+    --disaggregation-experiments-port "$BOOTSTRAP_PORT" &
 done
 
 # Launch decode servers on GPU 4–7

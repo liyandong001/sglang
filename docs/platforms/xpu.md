@@ -110,7 +110,7 @@ SGLang supports prefill-decode disaggregation on Intel XPU using the [NIXL](http
 ZE_AFFINITY_MASK=0 UCX_POSIX_USE_PROC_LINK=n python -m sglang.launch_server \
     --model-path Qwen/Qwen3-0.6B --trust-remote-code --device xpu \
     --disaggregation-mode prefill --disaggregation-transfer-backend nixl \
-    --disaggregation-bootstrap-port 12335 --host 0.0.0.0 --port 30000
+    --disaggregation-experiments-port 12335 --host 0.0.0.0 --port 30000
 ```
 
 **Start the decode server (GPU 1):**
@@ -119,7 +119,7 @@ ZE_AFFINITY_MASK=0 UCX_POSIX_USE_PROC_LINK=n python -m sglang.launch_server \
 ZE_AFFINITY_MASK=1 UCX_POSIX_USE_PROC_LINK=n python -m sglang.launch_server \
     --model-path Qwen/Qwen3-0.6B --trust-remote-code --device xpu \
     --disaggregation-mode decode --disaggregation-transfer-backend nixl \
-    --disaggregation-bootstrap-port 12335 --host 0.0.0.0 --port 30001
+    --disaggregation-experiments-port 12335 --host 0.0.0.0 --port 30001
 ```
 
 **Start the router:**

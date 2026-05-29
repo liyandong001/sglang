@@ -58,7 +58,7 @@ def benchmark_config(
     num_iters: int = 100,
 ) -> float:
     init_dtype = torch.float16 if use_fp8_w8a8 else dtype
-    x = torch.randn(num_tokens, hidden_size, dtype=dtype)
+    x = torch.randn(num_tokens, hidden_size, dtype=init_dtype)
     if use_int8_w8a16 or use_int8_w8a8:
         w1 = torch.randint(
             -127,
@@ -501,6 +501,13 @@ def main(args: argparse.Namespace):
             print(f"Kernel time: {kernel_time:.2f} us")
 
 
+'''
+nohup python benchmark/kernels/fused_moe_triton/tuning_fused_moe_triton.py \
+    --model /mnt/wwfs_deamon/ww-ai-platform/pretrained_models/Qwen3.5-35B-A3B \
+    --tp-size 4 \
+    --dtype auto \
+    --tune &
+'''
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(

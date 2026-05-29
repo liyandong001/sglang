@@ -1,0 +1,96 @@
+# FROM mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-base
+FROM mirrors.tencent.com/yardenli/sglang:v0.5.12.post1-cu129-base
+
+# =============================================================================
+# 基础环境
+# =============================================================================
+
+WORKDIR /sgl-workspace
+
+ENV LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    LESSCHARSET=utf-8
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+
+# =============================================================================
+# 开发与排障工具
+# =============================================================================
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    wget curl git cmake lrzsz vim \
+    openssh-server \
+    openssh-client \
+    tmux \
+    htop \
+    bwm-ng \
+    sysstat \
+    sshpass \
+    ranger \
+    cron \
+    tree \
+    zsh \
+    sudo \
+    iproute2 \
+    iputils-ping \
+    unzip \
+    build-essential \
+    bc \
+    iftop \
+    pciutils \
+    iotop \
+    nvtop \
+    ffmpeg \
+    psmisc \
+    strace \
+    net-tools \
+    rdma-core infiniband-diags ibverbs-utils perftest \
+    libibmad-dev libibumad-dev && \
+    mkdir -p /run/sshd && \
+    rm -rf /var/lib/apt/lists/*
+
+# ibtop 不在当前 apt 源里，直接使用官方 release 二进制。
+RUN wget -O /usr/local/bin/ibtop https://github.com/JannikSt/ibtop/releases/latest/download/ibtop-linux-amd64 && \
+    chmod +x /usr/local/bin/ibtop
+
+RUN pip install py-spy ray distro
+
+
+# =============================================================================
+# 太极运行时集成
+# =============================================================================
+
+# 智研日志 agent，供太极服务环境采集日志和指标。
+COPY ./docker-ww-platform/dependency/zhiyan-log-agent.tar.gz /usr/local/zhiyan-log-agent.tar.gz
+RUN cd /usr/local/ && tar -zxvf zhiyan-log-agent.tar.gz && rm /usr/local/zhiyan-log-agent.tar.gz
+
+# 太极启动脚本、探活脚本和监控脚本依赖的固定目录。
+RUN mkdir -p /taiji_serving /data/taurus /etc/kickStart.d
+
+# 平台监控上报脚本。
+COPY ./docker-ww-platform/scripts/metrics_report.py /taiji_serving/metrics_report.py
+
+# 太极容器规格约定的 readiness probe 路径。
+COPY ./docker-ww-platform/scripts/readiness_probe.sh /data/taurus/readinessProbe.sh
+
+# 容器启动脚本。
+COPY ./docker-ww-platform/scripts/start.sh /etc/kickStart.d/start.sh
+
+RUN chmod +x /data/taurus/readinessProbe.sh /etc/kickStart.d/start.sh
+
+
+# =============================================================================
+# 代码覆盖
+# =============================================================================
+
+# 将当前工作区代码覆盖到 base 镜像中，便于快速验证本地改动。
+COPY . /sgl-workspace/sglang
+
+
+# =============================================================================
+# 容器入口
+# =============================================================================
+
+ENTRYPOINT ["bash", "/etc/kickStart.d/start.sh"]

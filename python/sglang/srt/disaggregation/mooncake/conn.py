@@ -1554,7 +1554,7 @@ class MooncakeKVManager(CommonKVManager):
             self.prefill_info_table.pop(failed_bootstrap_addr, None)
             self.addr_to_rooms_tracker.pop(failed_bootstrap_addr, None)
 
-        # Report the requests associated with the failed bootstrap addr and mark their status as KVPoll.Failed
+        # Report the requests associated with the failed experiments addr and mark their status as KVPoll.Failed
         affected_rooms = []
         for room in possible_affected_rooms:
             if (

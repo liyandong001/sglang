@@ -461,7 +461,7 @@ class MoriKVManager(CommonKVManager):
 
     def _validate_message(self, msg: List[bytes]) -> Optional[List[bytes]]:
         if not msg or msg[0] != MORI_GUARD:
-            logger.warning("Received malformed bootstrap message")
+            logger.warning("Received malformed experiments message")
             return None
         payload = msg[1:]
         if not payload:

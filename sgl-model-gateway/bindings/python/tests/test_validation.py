@@ -101,7 +101,7 @@ class TestPortValidation:
             assert args.port == port
 
     def test_bootstrap_port_validation(self):
-        """Test validation of bootstrap ports in PD mode."""
+        """Test validation of experiments ports in PD mode."""
         valid_bootstrap_ports = [1, 80, 9000, 30000, 65535, None]
 
         for bootstrap_port in valid_bootstrap_ports:

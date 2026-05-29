@@ -1859,7 +1859,7 @@ class Scheduler(
                 recv_req.input_ids = array("q", [1]) * seq_length
 
             if recv_req.bootstrap_port is None:
-                # Use default bootstrap port
+                # Use default experiments port
                 recv_req.bootstrap_port = self.server_args.disaggregation_bootstrap_port
 
             req = Req(
@@ -3197,7 +3197,7 @@ class Scheduler(
     def is_fully_idle(self, for_health_check=False) -> bool:
         # Health check piggybacks on running requests in process_output.
         # Only running_batch + waiting_queue guarantee active GPU processing;
-        # disagg queues (bootstrap/prealloc/transfer) may have items without
+        # disagg queues (experiments/prealloc/transfer) may have items without
         # any request actually running on GPU — e.g. stuck handshake, full
         # KV cache, or stalled transfer — so they can't carry health info.
         # Batch running status

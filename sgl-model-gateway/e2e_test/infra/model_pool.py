@@ -419,7 +419,7 @@ class ModelPool:
                 deferred.append(str(identity))
                 continue
 
-            # Each prefill worker needs its own bootstrap port for PD communication
+            # Each prefill worker needs its own experiments port for PD communication
             bootstrap_port = get_open_port() if identity.is_prefill else None
 
             # Stagger launches to avoid resource contention during model loading
@@ -520,7 +520,7 @@ class ModelPool:
         if worker_type == WorkerType.PREFILL:
             cmd.extend(["--disaggregation-mode", "prefill"])
             if bootstrap_port:
-                cmd.extend(["--disaggregation-bootstrap-port", str(bootstrap_port)])
+                cmd.extend(["--disaggregation-experiments-port", str(bootstrap_port)])
             if ib_device:
                 cmd.extend(["--disaggregation-ib-device", ib_device])
         elif worker_type == WorkerType.DECODE:
@@ -1170,7 +1170,7 @@ class ModelPool:
 
         instances: list[ModelInstance] = []
         for w in valid_workers:
-            # Each prefill worker needs its own bootstrap port for PD communication
+            # Each prefill worker needs its own experiments port for PD communication
             bootstrap_port = get_open_port() if w.is_prefill else None
 
             instance = self._launch_model(

@@ -119,12 +119,26 @@ class KernelWrapper:
 
 
 def load_topk_ids(topk_ids_dir, i: int):
-    num_layers = 61
-    dense_layers = 3
-    moe_layers = num_layers - dense_layers
-    return torch.load(
-        f"{topk_ids_dir}/topk_ids_layer{i % moe_layers + dense_layers}_idx{i // moe_layers}.pt"
-    )
+    files = []
+    prefix = "topk_ids_layer"
+    suffix = ".pt"
+    for file_name in os.listdir(topk_ids_dir):
+        if not file_name.startswith(prefix) or not file_name.endswith(suffix):
+            continue
+        try:
+            layer_part, idx_part = file_name[len(prefix) : -len(suffix)].split("_idx")
+            files.append((int(idx_part), int(layer_part), file_name))
+        except ValueError:
+            continue
+
+    files.sort()
+    if i >= len(files):
+        raise FileNotFoundError(
+            f"Requested topk_ids sample {i}, but only found {len(files)} files in "
+            f"{topk_ids_dir}. Need at least 100 files for the default tuning loop."
+        )
+
+    return torch.load(os.path.join(topk_ids_dir, files[i][2]))
 
 
 def benchmark_config(
@@ -148,7 +162,7 @@ def benchmark_config(
     if ncu_enable:
         num_iters = 1
     init_dtype = torch.float16 if use_fp8_w8a8 else dtype
-    hidden_states = torch.randn(num_tokens, hidden_size, dtype=dtype)
+    hidden_states = torch.randn(num_tokens, hidden_size, dtype=init_dtype)
     if use_int8_w8a16 or use_int8_w8a8:
         w1 = torch.randint(
             -127,
@@ -869,7 +883,15 @@ def main(args: argparse.Namespace):
     end = time.perf_counter()
     print(f"Tuning took {end - start:.2f} seconds")
 
-
+'''
+python tuning_fused_moe_triton_sep.py \
+    --model /mnt/wwfs_deamon/ww-ai-platform/pretrained_models/MiniMax-M2.5 \
+    --tp-size 4 \
+    --ep-size 1 \
+    --dtype fp8_w8a8 \
+    --tune \
+    --topk-ids-dir /jizhi/jizhi2/worker/trainer/topk_ids_dump
+'''
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(

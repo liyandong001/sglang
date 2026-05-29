@@ -1038,10 +1038,10 @@ export const DeepSeekV4Deployment = () => {
       flags.push(`  --disaggregation-mode ${mode}`);
       flags.push("  --disaggregation-transfer-backend mooncake");
       if (ibDevice) flags.push(`  --disaggregation-ib-device ${ibDevice}`);
-      // Same-host PD bootstrap addr; for multinode PD (h200 big tp=16 across 2
+      // Same-host PD experiments addr; for multinode PD (h200 big tp=16 across 2
       // nodes) skip this — argparse would override the multinode dist-init-addr
       // already emitted by multiNodeFlags above. Verified 2026-04-25 (journal
-      // 2026-04-25-014). sglang falls back to its own bootstrap port (default
+      // 2026-04-25-014). sglang falls back to its own experiments port (default
       // 8998) which works for cross-node mooncake handshake.
       if (!isGB300 && !multinode) flags.push(`  --dist-init-addr 127.0.0.1:${distPort}`);
       // H200 Pro PD memory-budget: cookbook defaults give available_gpu_memory

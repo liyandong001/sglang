@@ -1745,7 +1745,7 @@ def run_benchmark(args_: argparse.Namespace):
     if args.extra_request_body:
         extra_request_body = json.loads(args.extra_request_body)
 
-    # Inject bootstrap fields for fake decode benchmarking
+    # Inject experiments fields for fake decode benchmarking
     if getattr(args, "fake_prefill", False):
         extra_request_body["bootstrap_host"] = FAKE_BOOTSTRAP_HOST
         extra_request_body["bootstrap_room"] = 0

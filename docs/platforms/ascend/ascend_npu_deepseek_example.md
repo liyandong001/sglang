@@ -75,7 +75,7 @@ python -m sglang.launch_server \
     --host $PREFILL_HOST_IP \
     --port 8000 \
     --disaggregation-mode prefill \
-    --disaggregation-bootstrap-port 8996 \
+    --disaggregation-experiments-port 8996 \
     --disaggregation-transfer-backend ascend \
     --trust-remote-code \
     --nnodes 1 \
@@ -217,7 +217,7 @@ do
         export HCCL_SOCKET_IFNAME=lo
         export GLOO_SOCKET_IFNAME=lo
         python -m sglang.launch_server --model-path ${MODEL_PATH}  --disaggregation-mode prefill --host ${P_IP[$i]} \
-        --port 8000 --disaggregation-bootstrap-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
+        --port 8000 --disaggregation-experiments-port $((8998+$i)) --trust-remote-code --nnodes 1 --node-rank 0 \
         --tp-size 16 --mem-fraction-static 0.81 --attention-backend ascend --device npu --quantization modelslim \
         --disaggregation-transfer-backend ascend --max-running-requests 8 --context-length 8192  --disable-radix-cache \
         --chunked-prefill-size -1 --max-prefill-tokens 28680 --moe-a2a-backend deepep --deepep-mode normal \

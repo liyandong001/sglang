@@ -74,15 +74,15 @@ class TestRouterArgs:
 
     def test_parse_prefill_urls_valid(self):
         """Test parsing valid prefill URL arguments."""
-        # Test with bootstrap port
+        # Test with experiments port
         result = RouterArgs._parse_prefill_urls([["http://prefill1:8000", "9000"]])
         assert result == [("http://prefill1:8000", 9000)]
 
-        # Test with 'none' bootstrap port
+        # Test with 'none' experiments port
         result = RouterArgs._parse_prefill_urls([["http://prefill1:8000", "none"]])
         assert result == [("http://prefill1:8000", None)]
 
-        # Test without bootstrap port
+        # Test without experiments port
         result = RouterArgs._parse_prefill_urls([["http://prefill1:8000"]])
         assert result == [("http://prefill1:8000", None)]
 
@@ -111,8 +111,8 @@ class TestRouterArgs:
 
     def test_parse_prefill_urls_invalid(self):
         """Test parsing invalid prefill URL arguments."""
-        # Test invalid bootstrap port
-        with pytest.raises(ValueError, match="Invalid bootstrap port"):
+        # Test invalid experiments port
+        with pytest.raises(ValueError, match="Invalid experiments port"):
             RouterArgs._parse_prefill_urls([["http://prefill1:8000", "invalid"]])
 
     def test_parse_decode_urls_valid(self):
@@ -617,8 +617,8 @@ class TestParseRouterArgs:
         with pytest.raises(SystemExit):
             parse_router_args(["--policy", "invalid_policy"])
 
-        # Test invalid bootstrap port
-        with pytest.raises(ValueError, match="Invalid bootstrap port"):
+        # Test invalid experiments port
+        with pytest.raises(ValueError, match="Invalid experiments port"):
             parse_router_args(
                 [
                     "--pd-disaggregation",
