@@ -54,15 +54,6 @@ docker run -it \
 docker push mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-base
 ```
 
-历史参考:
-
-```bash
-docker build --no-cache \
-  -f docker/Dockerfile \
-  --build-arg BRANCH_TYPE=local \
-  -t mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu129-base \
-  .
-```
 
 ## Dev 镜像
 
@@ -74,7 +65,7 @@ docker build --no-cache \
 docker build \
   --network=host \
   -f docker-ww-platform/Dockerfile.dev \
-  -t mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-test3 \
+  -t mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-test4 \
   .
 ```
 
@@ -85,24 +76,15 @@ docker run -it \
   --security-opt seccomp=unconfined \
   --network=host \
   --entrypoint /bin/bash \
-  mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-test3
+  mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-test4
 ```
 
 推送:
 
 ```bash
-docker push mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-test3
+docker push mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-test4
 ```
 
-历史参考:
-
-```bash
-docker build \
-  --network=host \
-  -f docker-ww-platform/Dockerfile.dev \
-  -t mirrors.tencent.com/yardenli/sglang:v0.5.10.post1-499-gbea4c895c-runtime-cu12.9-test3 \
-  .
-```
 
 ## 常用维护命令
 
