@@ -36,6 +36,14 @@ docker build --no-cache \
   --build-arg BRANCH_TYPE=local \
   -t mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-base \
   .
+
+docker build \
+  -f docker/Dockerfile \
+  --build-arg BRANCH_TYPE=local \
+  -t mirrors.tencent.com/yardenli/sglang:v0.5.12.post1-cu129-base \
+  .
+
+
 ```
 
 进入镜像检查:
@@ -67,6 +75,15 @@ docker build \
   -f docker-ww-platform/Dockerfile.dev \
   -t mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-test4 \
   .
+  
+
+docker build \
+  --network=host \
+  -f docker-ww-platform/Dockerfile.dev \
+  -t mirrors.tencent.com/yardenli/sglang:v0.5.12.post1-cu129-test0 \
+  .
+  
+
 ```
 
 进入镜像检查:
@@ -76,7 +93,7 @@ docker run -it \
   --security-opt seccomp=unconfined \
   --network=host \
   --entrypoint /bin/bash \
-  mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-test4
+  mirrors.tencent.com/yardenli/sglang:v0.5.12.post1-cu129-test0
 ```
 
 推送:
