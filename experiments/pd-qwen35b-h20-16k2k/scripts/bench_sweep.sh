@@ -10,8 +10,8 @@
 # 使用（远程服务器上）：
 #   # 1) 改下面 VARIABLES 段（BASE_URL / MODEL / TOKENIZER / 档位数组）
 #   # 2) 赋执行权限 + 跑起来
-#   chmod +x python/sglang/bench_sweep.sh
-#   bash python/sglang/bench_sweep.sh
+#   chmod +x scripts/bench_sweep.sh
+#   bash scripts/bench_sweep.sh
 #
 #   # 3) 跑完后会产出：
 #   #    <OUT_DIR>/sweep.jsonl        ← 原始数据（每档一行）
@@ -69,7 +69,8 @@ RUN_TAG="$(date +%Y%m%d_%H%M%S)"
 # bench_report.py 的路径（绝对路径最稳；若留空脚本会在 PATH/仓库里自己找）
 # 典型：
 #   /sgl-workspace/sglang/python/sglang/bench_report.py
-REPORT_SCRIPT="${REPORT_SCRIPT:-/sgl-workspace/sglang/bootstrap/pd_disaggregation/bench_report.py}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPORT_SCRIPT="${REPORT_SCRIPT:-${SCRIPT_DIR}/bench_report.py}"
 
 # =============================================================================
 # 准备工作

@@ -9,9 +9,9 @@ The merged layout is ordered for Perfetto readability:
 Each section is ordered by TP/DP/PP/EP rank.
 
 Examples:
-  python3 experiments/merge_profile_traces.py /mnt/wwfs_deamon/ml_platform/profile/1779181461.9900658
-  python3 experiments/merge_profile_traces.py /mnt/wwfs_deamon/ml_platform/profile/1779181461.9900658 --stage EXTEND
-  python3 experiments/merge_profile_traces.py /mnt/wwfs_deamon/ml_platform/profile/1779181461.9900658 --all
+  python3 experiments/_shared/profiling/merge_profile_traces.py /mnt/wwfs_deamon/ml_platform/profile/1779181461.9900658
+  python3 experiments/_shared/profiling/merge_profile_traces.py /mnt/wwfs_deamon/ml_platform/profile/1779181461.9900658 --stage EXTEND
+  python3 experiments/_shared/profiling/merge_profile_traces.py /mnt/wwfs_deamon/ml_platform/profile/1779181461.9900658 --all
 """
 
 from __future__ import annotations

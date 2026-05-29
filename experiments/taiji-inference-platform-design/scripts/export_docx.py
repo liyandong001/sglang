@@ -12,9 +12,9 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 
-ROOT = Path(__file__).resolve().parent
-SRC = ROOT / "taiji_inference_platform_design.md"
-OUT = ROOT / "企微推理平台方案.docx"
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "design.md"
+OUT = ROOT / "reports" / "企微推理平台方案.docx"
 
 CONTENT_WIDTH_IN = 6.5
 ACCENT = RGBColor(31, 77, 120)
@@ -308,6 +308,7 @@ def build_docx() -> None:
     run = footer.add_run("企微推理平台方案")
     set_font(run, size=9, color=MUTED)
 
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     doc.save(OUT)
 
 

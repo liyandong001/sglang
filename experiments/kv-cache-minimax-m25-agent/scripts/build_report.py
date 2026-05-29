@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build an offline HTML report from kv_cache_press benchmark CSV files."""
+"""Build an offline HTML report from MiniMax-M2.5 KV cache benchmark CSV files."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ CONFIGS = [
         label="vLLM 基线",
         short="vLLM Base",
         color="#4c5b6f",
-        filename="Agent-M2.5-助理-4卡-vllm_baseline.csv",
+        filename="vllm_baseline.csv",
         conclusion="线上基线，可上线最佳点代表当前线上容量基准。",
     ),
     Config(
@@ -40,7 +40,7 @@ CONFIGS = [
         label="vLLM FP8 KV",
         short="vLLM FP8",
         color="#2367b3",
-        filename="Agent-M2.5-助理-4卡-vllm_kvfp8.csv",
+        filename="vllm_kvfp8.csv",
         conclusion="KV cache footprint 下降，SLA 内 QPM 明显提升。",
     ),
     Config(
@@ -48,7 +48,7 @@ CONFIGS = [
         label="SGLang FP8 KV",
         short="SGL FP8",
         color="#0b8f84",
-        filename="Agent-M2.5-助理-4卡-sgl_kvfp8.csv",
+        filename="sglang_kvfp8.csv",
         conclusion="吞吐接近 vLLM FP8，同等负载下延迟路径更有优化空间。",
     ),
     Config(
@@ -56,7 +56,7 @@ CONFIGS = [
         label="SGLang CPU KV Cache",
         short="SGL CPU KV",
         color="#c56b17",
-        filename="Agent-M2.5-助理-4卡-sgl_kvfp8_h2x_pg_mf92_r64_c32k.csv",
+        filename="sglang_kvfp8_h2x_pg_mf92_r64_c32k.csv",
         conclusion="GPU KV 不足时扩容量，把 SLA 内可上线并发推高。",
     ),
     Config(
@@ -64,7 +64,7 @@ CONFIGS = [
         label="SGLang MoE Kernel Opt",
         short="SGL MoE Opt",
         color="#248a48",
-        filename="Agent-M2.5-助理-4卡-sgl_f8_h2x_pg_m92_r64_moeopt.csv",
+        filename="sglang_fp8_h2x_pg_m92_r64_moeopt.csv",
         conclusion="当前最有效增益：同并发下吞吐和延迟同时改善。",
     ),
 ]
@@ -1288,7 +1288,7 @@ def build_report(data: dict[str, dict[str, Any]]) -> dict[str, Any]:
             "不参与 SLA 最佳点排序和阶段收益结论。"
         ),
         "footerNote": (
-            "数据来源：experiments/kv_cache_press 下各方案压测 CSV。"
+            "数据来源：experiments/kv-cache-minimax-m25-agent/data 下各方案压测 CSV。"
             f"评判标准：平均首字 <= {fmt(SLA_TTFT_SECONDS, 1)}s；"
             "完整曲线保留非 SLA 点，收益表由 build_report.py 离线计算生成。"
         ),
@@ -1333,8 +1333,10 @@ def safe_json(obj: Any) -> str:
 
 
 def main() -> None:
-    report_dir = Path(__file__).resolve().parent
-    data_dir = report_dir.parent
+    root = Path(__file__).resolve().parents[1]
+    data_dir = root / "data"
+    report_dir = root / "reports"
+    report_dir.mkdir(parents=True, exist_ok=True)
 
     data: dict[str, dict[str, Any]] = {}
     for config in CONFIGS:
