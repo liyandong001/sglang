@@ -31,7 +31,7 @@ experiments/<topic>/
 
 - 顶层实验目录使用小写 kebab-case: `pd-qwen35b-h20-16k2k`。
 - 实验目录名包含主题、模型或业务对象、硬件/关键条件，不塞太多参数。
-- `data/` 里的压测文件可以适当改短，但 kernel config 这类文件名本身承载配置含义时保持原名。
+- `data/` 里的压测文件可以适当改短；kernel config 这类文件名本身承载配置含义时，保留 `E=...`、`N=...`、`device_name=...` 等信息，但不要把 shell 引号写进真实文件名。
 - `reports/` 只放面向阅读的结果，`scripts/` 只放可执行或可复现的东西。
 - 确认无价值的缓存、`__pycache__`、空结果文件和重复旧脚本可以直接删除。
 
@@ -39,4 +39,3 @@ experiments/<topic>/
 
 1. 新建 `experiments/<topic>/README.md`，写清实验目的、环境、当前结论。
 2. 把数据放 `data/`，报告放 `reports/`，复现命令放 `scripts/`。
-

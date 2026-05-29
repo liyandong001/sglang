@@ -7,7 +7,7 @@
 | 路径 | 内容 |
 | --- | --- |
 | `data/` | 各方案压测 CSV。 |
-| `data/kernel-configs/` | MoE kernel JSON 配置，文件名保持历史原名。 |
+| `data/kernel-configs/` | MoE kernel JSON 配置，真实文件名不带 shell 引号。 |
 | `reports/index.html` | 离线 HTML 报告。 |
 | `scripts/build_report.py` | 从 `data/` 重新生成 HTML 报告。 |
 
@@ -16,4 +16,3 @@
 ```bash
 python3 experiments/kv-cache-minimax-m25-agent/scripts/build_report.py
 ```
-
