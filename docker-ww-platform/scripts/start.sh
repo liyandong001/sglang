@@ -39,6 +39,9 @@ if [ -z "${NCCL_TIMEOUT}" ]; then
     NCCL_TIMEOUT=2400
 fi
 
+SGLANG_ENABLE_UNIFIED_RADIX_TREE=${SGLANG_ENABLE_UNIFIED_RADIX_TREE:-0}
+export SGLANG_ENABLE_UNIFIED_RADIX_TREE
+
 function kill_old_process {
     pkill -9 -f "sglang"
 }
@@ -79,8 +82,10 @@ function run_server {
     array_length=${15}
     EXTRA_PARAM=$(echo "${16}" | base64 -d)
     ENABLE_HOST=${17:-0}
+    UNIFIED_RADIX_TREE=${18:-0}
     export HOST=0.0.0.0
     export MAX_INPUT_TOKEN_LEN=${MAX_INPUT_TOKEN_LEN}
+    export SGLANG_ENABLE_UNIFIED_RADIX_TREE=${UNIFIED_RADIX_TREE}
     unset http_proxy
     unset https_proxy
     export TORCHINDUCTOR_CACHE_DIR=/data/taurus/cache_release
@@ -220,7 +225,8 @@ do
           ${HOST_NUM} \
           ${array_length} \
           '${EXTRA_PARAM_B64}' \
-          ${ENABLE_HOST:-0}"
+          ${ENABLE_HOST:-0} \
+          '${SGLANG_ENABLE_UNIFIED_RADIX_TREE:-0}'"
     )"
     ssh "${addr}" "${REMOTE_CMD}"
 done
