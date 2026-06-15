@@ -31,12 +31,6 @@ mirrors.tencent.com/yardenli/sglang:<sglang-version>-runtime-cu129-test<N>
 Base 镜像仍使用上游 `docker/Dockerfile` 构建，只把构建命令记录在这里。
 
 ```bash
-docker build --no-cache \
-  -f docker/Dockerfile \
-  --build-arg BRANCH_TYPE=local \
-  -t mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-base \
-  .
-
 docker build \
   -f docker/Dockerfile \
   --build-arg BRANCH_TYPE=local \
@@ -44,6 +38,11 @@ docker build \
   .
 
 
+docker build \
+  -f docker/Dockerfile \
+  --build-arg BRANCH_TYPE=local \
+  -t mirrors.tencent.com/yardenli/sglang:v0.5.13.post1-cu129-base \
+  .
 ```
 
 进入镜像检查:
@@ -70,12 +69,6 @@ docker push mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-c
 构建:
 
 ```bash
-docker build \
-  --network=host \
-  -f docker-ww-platform/Dockerfile.dev \
-  -t mirrors.tencent.com/yardenli/sglang:v0.5.11-175-ga286bef4f-runtime-cu129-test4 \
-  .
-  
 
 docker build \
   --network=host \
@@ -83,6 +76,11 @@ docker build \
   -t mirrors.tencent.com/yardenli/sglang:v0.5.12.post1-cu129-test0 \
   .
   
+docker build \
+  --network=host \
+  -f docker-ww-platform/Dockerfile.dev \
+  -t mirrors.tencent.com/yardenli/sglang:v0.5.13.post1-cu129-test0 \
+  .
 
 ```
 
