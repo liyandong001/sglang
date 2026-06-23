@@ -5,11 +5,13 @@ import re
 from partial_json_parser.core.options import Allow
 
 from sglang.srt.entrypoints.openai.protocol import Tool
+from sglang.srt.environ import envs
 from sglang.srt.function_call.base_format_detector import BaseFormatDetector
 from sglang.srt.function_call.core_types import (
     StreamingParseResult,
     StructureInfo,
     ToolCallItem,
+    ToolCallParseError,
     _GetInfoFunc,
 )
 from sglang.srt.function_call.utils import _find_common_prefix, _partial_json_loads
@@ -96,6 +98,25 @@ class DeepSeekV32Detector(BaseFormatDetector):
     def has_tool_call(self, text: str) -> bool:
         """Check if the text contains a deepseek v32 format tool call."""
         return self.bot_token in text or "<｜DSML｜invoke" in text
+
+    def _should_fail_fast_on_tool_call_parse_error(self) -> bool:
+        return envs.SGLANG_FAIL_FAST_ON_TOOL_CALL_PARSE_ERROR.get()
+
+    def _raise_tool_call_parse_error(self, reason: str) -> None:
+        parser_name = self.get_structural_tag_name()
+        raise ToolCallParseError(
+            f"Malformed {parser_name} tool call output: {reason}"
+        )
+
+    def _raise_if_unknown_tool(self, func_name: str, tools: list[Tool]) -> None:
+        if (
+            not self._should_fail_fast_on_tool_call_parse_error()
+            or envs.SGLANG_FORWARD_UNKNOWN_TOOLS.get()
+        ):
+            return
+
+        if func_name not in self._get_tool_indices(tools):
+            self._raise_tool_call_parse_error("unknown tool name")
 
     @staticmethod
     def _unpack_invoke_match(m: "re.Match[str]") -> tuple[str, str, bool]:
@@ -206,23 +227,40 @@ class DeepSeekV32Detector(BaseFormatDetector):
                 re.DOTALL,
             )
             if not function_calls_match:
+                if self._should_fail_fast_on_tool_call_parse_error():
+                    self._raise_tool_call_parse_error(
+                        "missing complete tool_calls block"
+                    )
                 return StreamingParseResult(normal_text=normal_text, calls=[])
 
             function_calls_content = function_calls_match.group(1)
+            invoke_matches = list(
+                re.finditer(self.invoke_regex, function_calls_content, re.DOTALL)
+            )
+            if not invoke_matches:
+                if self._should_fail_fast_on_tool_call_parse_error():
+                    self._raise_tool_call_parse_error("no valid invoke block found")
+                return StreamingParseResult(normal_text=normal_text, calls=[])
 
             # Find all invoke blocks
-            for invoke_match in re.finditer(
-                self.invoke_regex, function_calls_content, re.DOTALL
-            ):
+            for invoke_match in invoke_matches:
                 func_name, invoke_content, _ = self._unpack_invoke_match(invoke_match)
+                self._raise_if_unknown_tool(func_name, tools)
                 func_args = self._parse_parameters_from_xml(invoke_content)
                 # construct match_result for parse_base_json
                 match_result = {"name": func_name, "parameters": json.loads(func_args)}
                 calls.extend(self.parse_base_json(match_result, tools))
 
+            if self._should_fail_fast_on_tool_call_parse_error() and not calls:
+                self._raise_tool_call_parse_error("no valid tool calls parsed")
+
             return StreamingParseResult(normal_text=normal_text, calls=calls)
+        except ToolCallParseError:
+            raise
         except Exception as e:
             logger.error(f"Error in detect_and_parse: {e}")
+            if self._should_fail_fast_on_tool_call_parse_error():
+                self._raise_tool_call_parse_error(str(e))
             # return the normal text if parsing fails
             return StreamingParseResult(normal_text=text)
 
@@ -269,11 +307,24 @@ class DeepSeekV32Detector(BaseFormatDetector):
                     flags=re.DOTALL,
                 )
                 if not invoke_match:
+                    has_complete_tool_call = (
+                        self.bot_token in current_text
+                        and self.eot_token in current_text
+                    ) or self.invoke_end_token in current_text
+                    if (
+                        self._should_fail_fast_on_tool_call_parse_error()
+                        and has_complete_tool_call
+                        and self.has_tool_call(current_text)
+                    ):
+                        self._raise_tool_call_parse_error(
+                            "no valid invoke block found"
+                        )
                     break
 
                 func_name, invoke_content, is_tool_end = self._unpack_invoke_match(
                     invoke_match
                 )
+                self._raise_if_unknown_tool(func_name, tools)
 
                 # Initialize state if this is the first tool call
                 if self.current_tool_id == -1:
@@ -357,8 +408,12 @@ class DeepSeekV32Detector(BaseFormatDetector):
             # No more invoke blocks found
             return StreamingParseResult(normal_text="", calls=all_calls)
 
+        except ToolCallParseError:
+            raise
         except Exception as e:
             logger.error(f"Error in parse_streaming_increment: {e}")
+            if self._should_fail_fast_on_tool_call_parse_error():
+                self._raise_tool_call_parse_error(str(e))
             return StreamingParseResult(normal_text=current_text)
 
     def structure_info(self) -> _GetInfoFunc:

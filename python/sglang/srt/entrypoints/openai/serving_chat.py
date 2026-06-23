@@ -57,7 +57,7 @@ from sglang.srt.entrypoints.openai.utils import (
     to_openai_style_logprobs,
 )
 from sglang.srt.environ import envs
-from sglang.srt.function_call.core_types import ToolCallItem
+from sglang.srt.function_call.core_types import ToolCallItem, ToolCallParseError
 from sglang.srt.function_call.function_call_parser import FunctionCallParser
 from sglang.srt.function_call.json_array_parser import JsonArrayParser
 from sglang.srt.function_call.utils import (
@@ -303,6 +303,54 @@ class OpenAIServingChat(OpenAIServingBase):
     ) -> tuple[Optional[str], Optional[List[Dict]]]:
         """Post-process reasoning and tool_calls before building response."""
         return reasoning_text, tool_calls
+
+    def _log_tool_call_parse_error(
+        self,
+        e: ValueError,
+        *,
+        rid: Optional[Union[str, List[str]]] = None,
+        stream: Optional[bool] = None,
+    ) -> None:
+        if not isinstance(e, ToolCallParseError):
+            return
+
+        logger.error(
+            "Tool call parse error (rid=%s, parser=%s, stream=%s, status_code=%s): %s",
+            rid or "<unknown>",
+            self.tool_call_parser,
+            stream,
+            getattr(e, "status_code", None),
+            e,
+        )
+
+    def _create_error_response_from_exception(
+        self,
+        e: ValueError,
+        *,
+        rid: Optional[Union[str, List[str]]] = None,
+        stream: Optional[bool] = None,
+    ) -> ORJSONResponse:
+        self._log_tool_call_parse_error(e, rid=rid, stream=stream)
+        return self.create_error_response(
+            str(e),
+            err_type=getattr(e, "err_type", "BadRequestError"),
+            status_code=getattr(e, "status_code", 400),
+        )
+
+    def _create_streaming_error_response_from_exception(
+        self,
+        e: ValueError,
+        *,
+        rid: Optional[Union[str, List[str]]] = None,
+        stream: Optional[bool] = None,
+    ) -> str:
+        self._log_tool_call_parse_error(e, rid=rid, stream=stream)
+        return self.create_streaming_error_response(
+            str(e),
+            err_type=getattr(e, "err_type", "BadRequestError"),
+            status_code=getattr(e, "status_code", 400),
+            request_id=rid,
+        )
 
     async def _generate_stream_content(
         self,
@@ -935,7 +983,9 @@ class OpenAIServingChat(OpenAIServingBase):
         try:
             first_chunk = await generator.__anext__()
         except ValueError as e:
-            return self.create_error_response(str(e))
+            return self._create_error_response_from_exception(
+                e, rid=adapted_request.rid, stream=True
+            )
 
         async def prepend_first_chunk():
             yield first_chunk
@@ -977,6 +1027,7 @@ class OpenAIServingChat(OpenAIServingBase):
         image_tokens = {}
         audio_tokens = {}
         video_tokens = {}
+        last_rid = adapted_request.rid
 
         stream_started = False
         try:
@@ -989,6 +1040,7 @@ class OpenAIServingChat(OpenAIServingBase):
                 adapted_request, raw_request
             ):
                 index = content.get("index", 0)
+                last_rid = content.get("meta_info", {}).get("id") or last_rid
 
                 prompt_tokens[index] = content["meta_info"].get("prompt_tokens", 0)
                 completion_tokens[index] = content["meta_info"].get(
@@ -1182,7 +1234,9 @@ class OpenAIServingChat(OpenAIServingBase):
         except ValueError as e:
             if not stream_started:
                 raise
-            error = self.create_streaming_error_response(str(e))
+            error = self._create_streaming_error_response_from_exception(
+                e, rid=last_rid, stream=True
+            )
             yield f"data: {error}\n\n"
 
         yield "data: [DONE]\n\n"
@@ -1199,7 +1253,9 @@ class OpenAIServingChat(OpenAIServingBase):
                 adapted_request, raw_request
             ).__anext__()
         except ValueError as e:
-            return self.create_error_response(str(e))
+            return self._create_error_response_from_exception(
+                e, rid=adapted_request.rid, stream=False
+            )
 
         if not isinstance(ret, list):
             ret = [ret]
@@ -1280,13 +1336,19 @@ class OpenAIServingChat(OpenAIServingBase):
                 and self.tool_call_parser
             ):
                 history_tool_calls_cnt = self._get_history_tool_calls_cnt(request)
-                tool_calls, text, finish_reason = self._process_tool_calls(
-                    text,
-                    request.tools,
-                    finish_reason,
-                    request.tool_choice,
-                    history_tool_calls_cnt,
-                )
+                try:
+                    tool_calls, text, finish_reason = self._process_tool_calls(
+                        text,
+                        request.tools,
+                        finish_reason,
+                        request.tool_choice,
+                        history_tool_calls_cnt,
+                    )
+                except ToolCallParseError as e:
+                    rid = ret_item.get("meta_info", {}).get("id") or request.rid
+                    return self._create_error_response_from_exception(
+                        e, rid=rid, stream=False
+                    )
 
             # Extract prompt_token_ids if requested
             choice_prompt_token_ids = (
@@ -1472,6 +1534,8 @@ class OpenAIServingChat(OpenAIServingBase):
                             )
                         )
                     return ToolCallProcessingResult(tool_calls, text, finish_reason)
+                except ToolCallParseError:
+                    raise
                 except Exception as e:
                     logger.error(f"Tool call parsing error: {e}")
                     finish_reason["type"] = original_finish_type

@@ -6,7 +6,7 @@ or
     python -m unittest discover -s tests -p "test_*unit.py" -v
 """
 
-from sglang.test.test_utils import maybe_stub_sgl_kernel
+from sglang.test.test_utils import CustomTestCase, maybe_stub_sgl_kernel
 
 maybe_stub_sgl_kernel()  # must precede any import that pulls in sgl_kernel
 
@@ -27,6 +27,7 @@ from sglang.srt.entrypoints.openai.serving_chat import (
     OpenAIServingChat,
     normalize_tool_content,
 )
+from sglang.srt.function_call.core_types import ToolCallParseError
 from sglang.srt.managers.io_struct import GenerateReqInput
 from sglang.srt.managers.template_detection import ReasoningToggleConfig
 from sglang.srt.utils import get_or_create_event_loop
@@ -45,6 +46,7 @@ class _MockTokenizerManager:
             tool_call_parser="hermes",
             reasoning_parser=None,
             stream_response_default_include_usage=False,
+            incremental_streaming_output=False,
         )
         # Mock hf_config for _resolve_chat_encoding_spec check
         mock_hf_config = Mock()
@@ -91,7 +93,7 @@ class _MockTemplateManager:
         self.force_reasoning = False
 
 
-class ServingChatTestCase(unittest.TestCase):
+class ServingChatTestCase(CustomTestCase):
     # ------------- common fixtures -------------
     def setUp(self):
         self.tm = _MockTokenizerManager()
@@ -740,6 +742,115 @@ class ServingChatTestCase(unittest.TestCase):
         self.assertIsNone(
             result, "Should return None when parser has no tool call data"
         )
+
+    def test_non_streaming_tool_call_parse_error_returns_error_response(self):
+        self.chat.tool_call_parser = "deepseekv4"
+        req = ChatCompletionRequest(
+            model="x",
+            messages=[{"role": "user", "content": "use a tool"}],
+            tools=[{"type": "function", "function": {"name": "exec"}}],
+        )
+        ret = [
+            {
+                "text": "<｜DSML｜tool_calls>bad</｜DSML｜tool_calls>",
+                "meta_info": {
+                    "id": "chatcmpl-tool-parse-error",
+                    "prompt_tokens": 5,
+                    "completion_tokens": 3,
+                    "cached_tokens": 0,
+                    "finish_reason": {"type": "stop", "matched": None},
+                    "weight_version": "default",
+                },
+            }
+        ]
+
+        with patch(
+            "sglang.srt.entrypoints.openai.serving_chat.FunctionCallParser"
+        ) as ParserMock:
+            parser_instance = ParserMock.return_value
+            parser_instance.has_tool_call.return_value = True
+            parser_instance.parse_non_stream.side_effect = ToolCallParseError(
+                "Malformed deepseek_v4 tool call output: no valid invoke block found"
+            )
+
+            with self.assertLogs(
+                "sglang.srt.entrypoints.openai.serving_chat", level="ERROR"
+            ) as cm:
+                response = self.chat._build_chat_response(req, ret, created=123)
+
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("rid=chatcmpl-tool-parse-error", "\n".join(cm.output))
+        body = json.loads(response.body)
+        self.assertEqual(
+            body["message"],
+            "Malformed deepseek_v4 tool call output: no valid invoke block found",
+        )
+        self.assertEqual(body["type"], "BadGatewayError")
+        self.assertEqual(body["code"], 502)
+
+    def test_streaming_tool_call_parse_error_emits_sse_error(self):
+        self.chat.tool_call_parser = "deepseekv4"
+
+        async def _mock_generate_tool_parse_error():
+            yield {
+                "text": "<｜DSML｜tool_calls>bad</｜DSML｜tool_calls>",
+                "meta_info": {
+                    "id": "chatcmpl-tool-parse-error-stream",
+                    "prompt_tokens": 5,
+                    "completion_tokens": 3,
+                    "cached_tokens": 0,
+                    "finish_reason": {"type": "stop", "matched": None},
+                    "output_token_logprobs": None,
+                    "output_top_logprobs": None,
+                },
+                "index": 0,
+            }
+
+        self.tm.generate_request.return_value = _mock_generate_tool_parse_error()
+        req = ChatCompletionRequest(
+            model="x",
+            messages=[{"role": "user", "content": "use a tool"}],
+            tools=[{"type": "function", "function": {"name": "exec"}}],
+            stream=True,
+        )
+
+        with patch(
+            "sglang.srt.entrypoints.openai.serving_chat.FunctionCallParser"
+        ) as ParserMock:
+            parser_instance = ParserMock.return_value
+            parser_instance.parse_stream_chunk.side_effect = ToolCallParseError(
+                "Malformed deepseek_v4 tool call output: no valid invoke block found"
+            )
+
+            async def run_stream():
+                chunks = []
+                async for chunk in self.chat._generate_chat_stream(
+                    Mock(), req, self.fastapi_request
+                ):
+                    chunks.append(chunk)
+                return chunks
+
+            loop = get_or_create_event_loop()
+            with self.assertLogs(
+                "sglang.srt.entrypoints.openai.serving_chat", level="ERROR"
+            ) as cm:
+                chunks = loop.run_until_complete(run_stream())
+
+        error_chunks = [chunk for chunk in chunks if '"error"' in chunk]
+        self.assertEqual(len(error_chunks), 1)
+        self.assertIn(
+            "rid=chatcmpl-tool-parse-error-stream", "\n".join(cm.output)
+        )
+        error_payload = json.loads(error_chunks[0][len("data: ") :])
+        self.assertEqual(error_payload["id"], "chatcmpl-tool-parse-error-stream")
+        self.assertEqual(error_payload["error"]["code"], 502)
+        self.assertEqual(error_payload["error"]["type"], "BadGatewayError")
+        self.assertIn(
+            "Malformed deepseek_v4 tool call output",
+            error_payload["error"]["message"],
+        )
+        self.assertEqual(chunks[-1], "data: [DONE]\n\n")
+        self.assertFalse(any('"finish_reason":"stop"' in chunk for chunk in chunks))
 
     # ------------- kimi_k2 tool_call_id formatting -------------
     def test_kimi_k2_non_streaming_tool_call_id_format(self):

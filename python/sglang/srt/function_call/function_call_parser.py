@@ -13,7 +13,7 @@ from sglang.srt.environ import ToolStrictLevel, envs
 from sglang.srt.function_call.apertus2509_detector import Apertus2509Detector
 from sglang.srt.function_call.base_format_detector import BaseFormatDetector
 from sglang.srt.function_call.cohere_command4_detector import CohereCommand4Detector
-from sglang.srt.function_call.core_types import ToolCallItem
+from sglang.srt.function_call.core_types import ToolCallItem, ToolCallParseError
 from sglang.srt.function_call.deepseekv3_detector import DeepSeekV3Detector
 from sglang.srt.function_call.deepseekv4_detector import DeepSeekV4Detector
 from sglang.srt.function_call.deepseekv31_detector import DeepSeekV31Detector
@@ -133,8 +133,19 @@ class FunctionCallParser:
         tool_call_list = parsed_result.calls
         if tool_call_list:
             return parsed_result.normal_text, tool_call_list
-        else:
-            return full_text, []
+
+        if (
+            envs.SGLANG_FAIL_FAST_ON_TOOL_CALL_PARSE_ERROR.get()
+            and self.detector.has_tool_call(full_text)
+        ):
+            parser_name = self.detector.get_structural_tag_name()
+            if parser_name is None:
+                parser_name = self.detector.__class__.__name__
+            raise ToolCallParseError(
+                f"Failed to parse tool call output with parser '{parser_name}'"
+            )
+
+        return full_text, []
 
     def parse_stream_chunk(self, chunk_text: str) -> Tuple[str, list[ToolCallItem]]:
         """

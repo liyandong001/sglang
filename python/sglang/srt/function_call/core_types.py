@@ -19,6 +19,21 @@ class StreamingParseResult(BaseModel):
     calls: List[ToolCallItem] = []
 
 
+class ToolCallParseError(ValueError):
+    """Raised when model output has tool-call intent but cannot be parsed."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        err_type: str = "BadGatewayError",
+        status_code: int = 502,
+    ):
+        super().__init__(message)
+        self.err_type = err_type
+        self.status_code = status_code
+
+
 @dataclass
 class StructureInfo:
     begin: str

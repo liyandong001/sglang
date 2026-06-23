@@ -229,6 +229,7 @@ class OpenAIServingBase(ABC):
         message: str,
         err_type: str = "BadRequestError",
         status_code: int = 400,
+        request_id: Optional[Union[str, List[str]]] = None,
     ) -> str:
         """Create a streaming error response"""
         error = ErrorResponse(
@@ -238,7 +239,10 @@ class OpenAIServingBase(ABC):
             param=None,
             code=status_code,
         )
-        return json.dumps({"error": error.model_dump()})
+        payload = {"error": error.model_dump()}
+        if request_id is not None:
+            payload["id"] = request_id
+        return json.dumps(payload)
 
     def extract_custom_labels(self, raw_request):
         if (
